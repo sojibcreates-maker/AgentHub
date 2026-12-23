@@ -1,0 +1,86 @@
+name: Build macOS DMG & Attach to Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach the macOS DMG to (e.g. v1.0.12)"
+        required: true
+        type: string
+      runner:
+        description: "GitHub macOS runner label"
+        required: false
+        default: "macos-15-intel"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos-attach:
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+          key: macos-attach-${{ inputs.runner || 'macos-15-intel' }}
+
+      - name: Stamp version into app configs
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          v="${TAG#v}"
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json','utf8'));
+            pkg.version = '$v';
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+            const tc = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json','utf8'));
+            tc.version = '$v';
+            fs.writeFileSync('src-tauri/tauri.conf.json', JSON.stringify(tc, null, 2) + '\n');
+          "
+          sed -i '' "s/^version = \".*\"/version = \"$v\"/" src-tauri/Cargo.toml
+
+      - name: Install npm dependencies and build macOS DMG
+        run: |
+          npm ci --ignore-scripts
+          npm run tauri -- build --bundles dmg --ci
+
+      - name: Upload DMG and update latest.json on release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          v="${TAG#v}"
+          out_dir="${RUNNER_TEMP}/release_macos"
+          mkdir -p "$out_dir"
+          dmg=$(find src-tauri/target/release/bundle/dmg -name '*.dmg' | head -n 1)
+          : "${dmg:?Missing macOS DMG}"
+          fname="AgentHub-v${v}-macos.dmg"
+          cp "$dmg" "$out_dir/$fname"
+          ls -lh "$out_dir/$fname"
+
+          gh release upload "$TAG" "$out_dir/$fname" --clobber
+
+          sha=$(shasum -a 256 "$out_dir/$fname" | awk '{print $1}')
+          sz=$(stat -f%z "$out_dir/$fname")
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${fname}"
+
+          gh release download "$TAG" -p latest.json -D "$out_dir" --clobber
+          jq \
+            --arg u "$url" --arg s "$sha" --arg f "$fname" --argjson z "$sz" \
+            '.platforms.macos = {url: $u, sha256: $s, filename: $f, size: $z}' \
+            "$out_dir/latest.json" > "$out_dir/latest.new.json"
+          mv "$out_dir/latest.new.json" "$out_dir/latest.json"
+          cat "$out_dir/latest.json"
+          gh release upload "$TAG" "$out_dir/latest.json" --clobber
