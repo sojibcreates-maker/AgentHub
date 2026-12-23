@@ -14805,11 +14805,13 @@ function renderMobileFavoritesRail(state: ManagerSnapshot): string {
       return (b.quotaPercent ?? -1) - (a.quotaPercent ?? -1);
     })
     .slice(0, 8);
-  if (candidates.length === 0) return "";
   return `
-    <div class="mob-favorites-rail" aria-label="Quick Launch">
-      <div class="mob-rail-label">Quick Launch</div>
-      <div class="mob-favorites-track">
+    <div class="mob-ql-section" aria-label="Quick Launch">
+      <div class="mob-ql-head">
+        <span class="mob-ql-label">Quick Launch</span>
+        <button class="mob-ql-manage" data-mobile-tab="contacts" type="button">Manage</button>
+      </div>
+      <div class="mob-ql-track">
         ${candidates
           .map((acc) => {
             const av = resolveAccountAvatarUrl(acc);
@@ -14823,14 +14825,22 @@ function renderMobileFavoritesRail(state: ManagerSnapshot): string {
                   : "";
             const title = localizeAccountAlias(acc.alias);
             return `
-              <button class="mob-fav-chip" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" type="button" title="${escapeHtml(title)}">
-                <span class="mob-fav-avatar">${av ? `<img src="${escapeHtml(av)}" alt="" draggable="false" />` : escapeHtml(computeAvatarText(acc))}</span>
-                <span class="mob-fav-name">${escapeHtml(title)}</span>
-                <span class="mob-fav-dot ${dotCls}" aria-hidden="true"></span>
+              <button class="mob-ql-acc" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" type="button" title="${escapeHtml(title)}">
+                <span class="mob-ql-ring">
+                  <span class="mob-ql-ring-in">${av ? `<img src="${escapeHtml(av)}" alt="" draggable="false" />` : escapeHtml(computeAvatarText(acc))}</span>
+                  <span class="mob-ql-dot ${dotCls}" aria-hidden="true"></span>
+                </span>
+                <span class="mob-ql-name">${escapeHtml(title)}</span>
               </button>
             `;
           })
           .join("")}
+        <button class="mob-ql-acc add" data-mobile-tab="contacts" type="button" title="Add account">
+          <span class="mob-ql-ring">
+            <span class="mob-ql-ring-in">${ICON_PLUS}</span>
+          </span>
+          <span class="mob-ql-name" style="color:var(--mob-text-sub)">Add</span>
+        </button>
       </div>
     </div>
   `;
@@ -15141,26 +15151,39 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
       ? effectiveFilter !== "all"
         ? (() => {
             const filterProv = providerMap.get(effectiveFilter);
+            const provName = filterProv ? localizeProviderShortName(filterProv) : "AI";
             return `
-        <div class="empty-list">
-          <div class="empty-icon-circle">${ICON_GROUP}</div>
-          <div>${tHtml("No conversations in this category")}</div>
-          <div>${q ? t("Choose All or try another search") : t("View all conversations below")}</div>
-          <div class="im-empty-actions">
-            ${filterProv && filterProv.enabled && !isUnsupportedProvider(filterProv) ? `<button class="btn primary" data-quick-add-provider="${escapeHtml(filterProv.id)}" type="button">${tHtml("Add {0} account", escapeHtml(localizeProviderShortName(filterProv)))}</button>` : ""}
-            <button class="btn ${filterProv && filterProv.enabled && !isUnsupportedProvider(filterProv) ? "" : "primary"}" data-chat-filter="all" type="button">${tHtml("View all conversations")}</button>
+        <div class="mob-empty-card">
+          <div class="mob-empty-art" aria-hidden="true">
+            <div class="mob-empty-blob"></div>
+            <div class="mob-empty-face">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><circle cx="9" cy="12" r="1" fill="#fff"/><circle cx="12" cy="12" r="1" fill="#fff"/><circle cx="15" cy="12" r="1" fill="#fff"/></svg>
+            </div>
+            <span class="mob-empty-spark">${ICON_CMD_SPARK}</span>
+          </div>
+          <h3>${tHtml("No {0} chats yet", escapeHtml(provName))}</h3>
+          <p>${q ? t("Choose All or try another search.") : t("Connect a {0} account to start chatting here, or browse every conversation you have.", provName)}</p>
+          <div class="mob-empty-btns">
+            ${filterProv && filterProv.enabled && !isUnsupportedProvider(filterProv) ? `<button class="mob-btn-primary" data-quick-add-provider="${escapeHtml(filterProv.id)}" type="button">${ICON_PLUS}<span>${tHtml("Add {0} account", escapeHtml(provName))}</span></button>` : ""}
+            <button class="mob-btn-secondary" data-chat-filter="all" type="button"><span>${tHtml("View all conversations")}</span><span>→</span></button>
           </div>
         </div>
       `;
           })()
         : `
-        <div class="empty-list">
-          <div class="empty-icon-circle">${ICON_GROUP}</div>
-          <div>${q ? t("No matching conversations or messages") : t("No conversations or accounts yet")}</div>
-          <div>${q ? t("Try a different search") : t("Tap + to add an AI account or start a group chat")}</div>
-          <div class="im-empty-actions">
-            <button id="mobile-goto-contacts-btn" class="btn" type="button">${tHtml("Go to Contacts")}</button>
-            <button id="create-group-btn" class="btn primary" type="button">${tHtml("+ New group chat")}</button>
+        <div class="mob-empty-card">
+          <div class="mob-empty-art" aria-hidden="true">
+            <div class="mob-empty-blob"></div>
+            <div class="mob-empty-face">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><circle cx="9" cy="12" r="1" fill="#fff"/><circle cx="12" cy="12" r="1" fill="#fff"/><circle cx="15" cy="12" r="1" fill="#fff"/></svg>
+            </div>
+            <span class="mob-empty-spark">${ICON_CMD_SPARK}</span>
+          </div>
+          <h3>${q ? t("No matching conversations") : t("No conversations yet")}</h3>
+          <p>${q ? t("Try a different search query or clear the filter.") : t("Tap + to connect an AI account or start a multi-agent group chat.")}</p>
+          <div class="mob-empty-btns">
+            <button id="create-group-btn" class="mob-btn-primary" type="button">${ICON_PLUS}<span>${tHtml("New group chat")}</span></button>
+            <button id="mobile-goto-contacts-btn" class="mob-btn-secondary" type="button"><span>${tHtml("Manage accounts")}</span><span>→</span></button>
           </div>
         </div>
       `
@@ -15173,22 +15196,36 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
         <span class="mob-brand-mark" aria-hidden="true">${renderAppLogoSvg("mob-brand-logo-svg")}</span>
         <div>
           <div class="mobile-im-title">AgentHub</div>
-          <div class="mob-header-subtitle">${activeChatsCount} active workspaces</div>
+          <div class="mob-header-subtitle"><span class="mob-live-dot" aria-hidden="true"></span><span>${activeChatsCount} active workspaces</span></div>
         </div>
       </div>
       <div class="mobile-im-header-actions">
         <button class="mob-hdr-icon-btn" data-open-builtin-ai="1" type="button" title="AgentHub Built-In AI" aria-label="AgentHub Built-In AI">${ICON_CMD_SPARK}</button>
-        <button class="mob-hdr-icon-btn" data-open-inapp-browser="https://www.google.com" type="button" title="Built-In Browser" aria-label="Built-In Browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
-        <button id="mobile-cmd-palette-btn" class="mob-hdr-icon-btn" type="button" title="Command Palette" aria-label="Command Palette">${ICON_SEARCH}</button>
-        <button id="mobile-chat-sort-toggle-btn" class="ghost-icon-btn mobile-sort-btn ${desktopChatSortMode === "recent" ? "active" : ""}" data-chat-sort-toggle="1" type="button" title="${desktopChatSortMode === "recent" ? "Sorted by recent activity" : "Manual pinned order"}" aria-label="Sort chats">${ICON_SORT}<span>${desktopChatSortMode === "recent" ? "Recent" : "Manual"}</span></button>
         <button id="mobile-quick-menu-btn" class="ghost-icon-btn mobile-plus-btn" type="button" title="Quick Actions" aria-label="Quick Actions">${ICON_PLUS}</button>
       </div>
       ${renderMobileQuickMenu(state)}
     </div>
     <div class="mobile-search-bar wx-mob-search-bar">
       <span class="mobile-search-icon">${ICON_SEARCH}</span>
-      <input id="mobile-messages-search" class="mobile-search-input" type="search" placeholder="Search chats, accounts, or messages…" value="${escapeHtml(mobileMessagesQuery)}" />
+      <input id="mobile-messages-search" class="mobile-search-input" type="search" placeholder="Search chats & accounts..." value="${escapeHtml(mobileMessagesQuery)}" />
       ${mobileMessagesQuery ? `<button id="mobile-messages-search-clear" class="mini-link-btn" type="button">Clear</button>` : ""}
+      <button id="mobile-chat-sort-toggle-btn" class="mob-search-sort-pill" data-chat-sort-toggle="1" type="button" title="${desktopChatSortMode === "recent" ? "Sorted by recent activity" : "Manual pinned order"}" aria-label="Sort chats">${ICON_SORT}<span>${desktopChatSortMode === "recent" ? "Recent" : "Manual"}</span></button>
+    </div>
+    <div class="mob-chat-tools-row">
+      <button id="mobile-cmd-palette-btn" class="mob-chat-tool-card" type="button">
+        <span class="mob-chat-tool-ic amber">${ICON_CMD_SPARK}</span>
+        <span class="mob-chat-tool-meta">
+          <b>Quick Actions</b>
+          <small>Shortcuts</small>
+        </span>
+      </button>
+      <button class="mob-chat-tool-card" data-open-inapp-browser="https://www.google.com" type="button">
+        <span class="mob-chat-tool-ic sky"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+        <span class="mob-chat-tool-meta">
+          <b>Browser</b>
+          <small>Isolated session</small>
+        </span>
+      </button>
     </div>
     ${renderMobileFavoritesRail(state)}
     ${renderChatPlatformFilterBar(state, "mobile")}
@@ -15396,6 +15433,10 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
     (st, acc) => Boolean(findAccountPageError(st, acc))
   );
 
+  const pctVal = health.avgRemainingPct !== null ? Math.max(0, Math.min(100, health.avgRemainingPct)) : 100;
+  const ringCircumference = 238.8;
+  const ringOffset = (ringCircumference * (1 - pctVal / 100)).toFixed(1);
+
   return `
     <div class="mobile-im-header wx-mob-header">
       <div>
@@ -15403,47 +15444,47 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
         <div class="mob-header-subtitle">${health.total} connected · ${enabledProviders.length} platforms</div>
       </div>
       <div class="mobile-im-header-actions">
-        <button class="mob-hdr-icon-btn" data-open-inapp-browser="https://www.google.com" type="button" title="Built-In Browser" aria-label="Built-In Browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
-        <button id="mobile-cmd-palette-btn" class="mob-hdr-icon-btn" type="button" title="Command Palette" aria-label="Command Palette">${ICON_CMD_SPARK}</button>
+        <button class="mob-hdr-icon-btn" data-open-inapp-browser="https://www.google.com" type="button" title="Built-In Browser" aria-label="Built-In Browser"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
         <button id="mobile-quick-menu-btn" class="ghost-icon-btn mobile-plus-btn" type="button" title="Quick Actions" aria-label="Quick Actions">${ICON_PLUS}</button>
       </div>
       ${renderMobileQuickMenu(state)}
     </div>
     <div class="mobile-search-bar wx-mob-search-bar">
       <span class="mobile-search-icon">${ICON_SEARCH}</span>
-      <input id="mobile-contact-search" class="mobile-search-input" type="search" placeholder="Search accounts, quotas, or groups…" value="${escapeHtml(mobileContactQuery)}" />
+      <input id="mobile-contact-search" class="mobile-search-input" type="search" placeholder="Search accounts, quotas, groups…" value="${escapeHtml(mobileContactQuery)}" />
       ${mobileContactQuery ? `<button id="mobile-contact-search-clear" class="mini-link-btn" type="button">Clear</button>` : ""}
     </div>
     ${conflictsHtml}
     <div class="mobile-im-scroll">
-      <div class="mob-health-hero">
-        <div class="mob-health-top">
-          <div>
-            <div class="mob-health-title">Account Health & Quota</div>
-            <div class="mob-health-sub">${health.avgRemainingPct !== null ? `Average ${health.avgRemainingPct}% remaining across synced accounts` : "Live status across isolated containers"}</div>
+      <div class="mob-hero-gradient">
+        <div class="mob-acc-hero-top">
+          <div class="mob-acc-gauge" aria-label="Average quota remaining">
+            <svg width="90" height="90" viewBox="0 0 92 92">
+              <defs>
+                <linearGradient id="mobAccGaugeGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#22C3EE"/>
+                  <stop offset="1" stop-color="#A78BFA"/>
+                </linearGradient>
+              </defs>
+              <circle cx="46" cy="46" r="38" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="9"/>
+              <circle cx="46" cy="46" r="38" fill="none" stroke="url(#mobAccGaugeGrad)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${ringCircumference}" stroke-dashoffset="${ringOffset}"/>
+            </svg>
+            <div class="mob-acc-gauge-val"><div><b>${health.avgRemainingPct !== null ? `${pctVal}%` : "Live"}</b><small>${health.avgRemainingPct !== null ? "remaining" : "status"}</small></div></div>
           </div>
-          <div class="mob-health-actions">
-            <button id="mobile-refresh-all-quotas-btn" class="mob-chip-btn" type="button" title="Sync all quotas">${ICON_REFRESH}<span>Sync</span></button>
-            <button id="open-dashboard-btn" class="mob-chip-btn primary" type="button">Overview</button>
+          <div class="mob-acc-hero-meta">
+            <h2>Account Health &amp; Quota</h2>
+            <p>${health.avgRemainingPct !== null ? "Average quota left across synced accounts" : "Live status across isolated containers"}</p>
+            <div class="mob-acc-hero-btns">
+              <button id="mobile-refresh-all-quotas-btn" class="mob-hero-pill-btn" type="button" title="Sync all quotas">${ICON_REFRESH}<span>Sync</span></button>
+              <button id="open-dashboard-btn" class="mob-hero-pill-btn solid" type="button">Overview</button>
+            </div>
           </div>
         </div>
-        <div class="mob-health-kpis">
-          <div class="mob-health-kpi">
-            <span class="mob-health-kpi-val">${health.total}</span>
-            <span class="mob-health-kpi-label">Total</span>
-          </div>
-          <div class="mob-health-kpi">
-            <span class="mob-health-kpi-val ok">${health.healthy}</span>
-            <span class="mob-health-kpi-label">Ready</span>
-          </div>
-          <div class="mob-health-kpi">
-            <span class="mob-health-kpi-val warn">${health.lowQuota}</span>
-            <span class="mob-health-kpi-label">Low</span>
-          </div>
-          <div class="mob-health-kpi">
-            <span class="mob-health-kpi-val err">${health.needsAttention}</span>
-            <span class="mob-health-kpi-label">Alerts</span>
-          </div>
+        <div class="mob-hero-stats-4">
+          <div class="mob-hero-stat-box"><b>${health.total}</b><span>Total</span></div>
+          <div class="mob-hero-stat-box"><b><i style="background:#4ade80"></i>${health.healthy}</b><span>Ready</span></div>
+          <div class="mob-hero-stat-box"><b><i style="background:#fbbf24"></i>${health.lowQuota}</b><span>Low</span></div>
+          <div class="mob-hero-stat-box"><b><i style="background:#f87171"></i>${health.needsAttention}</b><span>Alerts</span></div>
         </div>
       </div>
       <div class="qq-group-list">
@@ -15475,10 +15516,9 @@ function renderMobileStudioTab(state: ManagerSnapshot): string {
     <div class="mobile-im-header wx-mob-header">
       <div>
         <div class="mobile-im-title">Studio</div>
-        <div class="mob-header-subtitle">Orchestrate, broadcast & automate</div>
+        <div class="mob-header-subtitle">Orchestrate, broadcast &amp; automate</div>
       </div>
       <div class="mobile-im-header-actions">
-        <button id="mobile-cmd-palette-btn" class="mob-hdr-icon-btn" type="button" title="Command Palette" aria-label="Command Palette">${ICON_CMD_SPARK}</button>
         <button id="mobile-quick-menu-btn" class="ghost-icon-btn mobile-plus-btn" type="button" title="Quick Actions" aria-label="Quick Actions">${ICON_PLUS}</button>
       </div>
       ${renderMobileQuickMenu(state)}
@@ -15486,44 +15526,59 @@ function renderMobileStudioTab(state: ManagerSnapshot): string {
     <div class="mobile-im-scroll">
       <div class="mob-studio-scroll">
         <div class="mob-studio-hero">
-          <div>
-            <div class="mob-studio-hero-title">Multi-Agent Command Center</div>
-            <div class="mob-studio-hero-sub">Browse with built-in ad shield, broadcast prompts, monitor quotas, and sync your workspace.</div>
+          <span class="mob-studio-kicker">${ICON_CMD_SPARK}<span>AgentHub</span></span>
+          <div class="mob-studio-hero-title">Multi-Agent Command Center</div>
+          <div class="mob-studio-hero-sub">Browse with a built-in ad shield, broadcast prompts, monitor quotas and sync your workspace.</div>
+
+          <div class="mob-browser-embedded">
+            <div class="mob-browser-head">
+              <div class="mob-browser-title-wrap">
+                <span class="mob-browser-icon">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </span>
+                <div>
+                  <div class="mob-browser-title">Built-In Privacy Browser</div>
+                  <div class="mob-browser-sub">Ad Shield · Bookmarks · Find · Night Mode</div>
+                </div>
+              </div>
+              <span class="mob-browser-pill">Isolated</span>
+            </div>
+            <div class="mob-browser-bar">
+              <input id="mob-browser-url-input" class="mob-browser-input" type="url" placeholder="Search Google or enter URL" autocomplete="off" autocapitalize="none" />
+              <button id="mob-browser-go-btn" class="mob-browser-go" type="button" aria-label="Open">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+            <div class="mob-browser-chips">
+              ${getRecentBrowserUrls()
+                .map(
+                  (item) =>
+                    `<button class="mob-browser-chip" data-browser-launch="${escapeHtml(item.url)}" data-browser-title="${escapeHtml(item.label)}" type="button">★ ${escapeHtml(item.label)}</button>`
+                )
+                .join("")}
+              <button class="mob-browser-chip" data-browser-launch="https://www.perplexity.ai" data-browser-title="Perplexity" type="button">Perplexity</button>
+              <button class="mob-browser-chip" data-browser-launch="https://chatgpt.com" data-browser-title="ChatGPT" type="button">ChatGPT</button>
+              <button class="mob-browser-chip" data-browser-launch="https://www.google.com" data-browser-title="Google" type="button">Google</button>
+              <button class="mob-browser-chip" data-browser-launch="https://claude.ai" data-browser-title="Claude" type="button">Claude</button>
+              <button class="mob-browser-chip" data-browser-launch="https://gemini.google.com" data-browser-title="Gemini" type="button">Gemini</button>
+            </div>
           </div>
         </div>
 
-        <div class="mob-browser-card">
-          <div class="mob-browser-head">
-            <div class="mob-browser-title-wrap">
-              <span class="mob-browser-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-              </span>
-              <div>
-                <div class="mob-browser-title">Built-In Privacy Browser</div>
-                <div class="mob-browser-sub">Ad Shield · Bookmarks · Find · Night Mode</div>
-              </div>
+        <button id="open-builtin-ai-btn" class="mob-studio-ai-card" type="button">
+          <div class="mob-studio-ai-top">
+            <span class="mob-studio-ai-orb">${ICON_CMD_SPARK}</span>
+            <div style="flex:1;min-width:0">
+              <div class="mob-bento-title" style="font-size:15.5px">AgentHub Built-In AI</div>
+              <div class="mob-bento-sub" style="margin-top:3px">Offline-ready assistant trained for AgentHub, workflows, proxies &amp; diagnostics</div>
             </div>
-            <span class="mob-browser-pill">Isolated</span>
+            <span class="mob-studio-ai-badge">Trained AI</span>
           </div>
-          <div class="mob-browser-bar">
-            <input id="mob-browser-url-input" class="mob-browser-input" type="url" placeholder="Search Google or enter any URL..." autocomplete="off" autocapitalize="none" />
-            <button id="mob-browser-go-btn" class="mob-browser-go" type="button">Open</button>
+          <div class="mob-studio-ai-ask">
+            <span>Ask the built-in AI…</span>
+            <span class="mob-studio-ai-send">${ICON_BROADCAST}</span>
           </div>
-          <div class="mob-browser-chips">
-            ${getRecentBrowserUrls()
-              .map(
-                (item) =>
-                  `<button class="mob-browser-chip" data-browser-launch="${escapeHtml(item.url)}" data-browser-title="${escapeHtml(item.label)}" type="button">★ ${escapeHtml(item.label)}</button>`
-              )
-              .join("")}
-            <button class="mob-browser-chip" data-browser-launch="https://www.google.com" data-browser-title="Google" type="button">Google</button>
-            <button class="mob-browser-chip" data-browser-launch="https://github.com" data-browser-title="GitHub" type="button">GitHub</button>
-            <button class="mob-browser-chip" data-browser-launch="https://chatgpt.com" data-browser-title="ChatGPT" type="button">ChatGPT</button>
-            <button class="mob-browser-chip" data-browser-launch="https://claude.ai" data-browser-title="Claude" type="button">Claude</button>
-            <button class="mob-browser-chip" data-browser-launch="https://gemini.google.com" data-browser-title="Gemini" type="button">Gemini</button>
-            <button class="mob-browser-chip" data-browser-launch="https://www.perplexity.ai" data-browser-title="Perplexity" type="button">Perplexity</button>
-          </div>
-        </div>
+        </button>
 
         ${
           missingStarterCount > 0
@@ -15539,21 +15594,14 @@ function renderMobileStudioTab(state: ManagerSnapshot): string {
             : ""
         }
 
+        <div class="me-section-title" style="margin:6px 4px -2px">Tools</div>
         <div class="mob-bento-grid">
-          <button id="open-builtin-ai-btn" class="mob-bento-card is-wide" type="button">
-            <span class="mob-bento-icon">${ICON_CMD_SPARK}</span>
-            <span class="mob-bento-badge">Trained AI</span>
-            <div class="mob-bento-body">
-              <div class="mob-bento-title">AgentHub Built-In AI</div>
-              <div class="mob-bento-sub">Offline-ready assistant trained for AgentHub, workflows, proxies & diagnostics</div>
-            </div>
-          </button>
           <button id="open-dashboard-btn" class="mob-bento-card" type="button">
             <span class="mob-bento-icon">${ICON_DASHBOARD}</span>
             ${alertCount > 0 ? `<span class="mob-bento-badge alert">${alertCount} alerts</span>` : ""}
             <div class="mob-bento-body">
               <div class="mob-bento-title">Quota Dashboard</div>
-              <div class="mob-bento-sub">Monitor limits, expiry & best accounts</div>
+              <div class="mob-bento-sub">Monitor limits, expiry &amp; best accounts</div>
             </div>
           </button>
 
@@ -15571,7 +15619,7 @@ function renderMobileStudioTab(state: ManagerSnapshot): string {
             <span class="mob-bento-badge">${state.groupChats.length}</span>
             <div class="mob-bento-body">
               <div class="mob-bento-title">Group Chat</div>
-              <div class="mob-bento-sub">Parallel, Review, A2A & Commander</div>
+              <div class="mob-bento-sub">Parallel, Review, A2A &amp; Commander</div>
             </div>
           </button>
 
@@ -15589,7 +15637,7 @@ function renderMobileStudioTab(state: ManagerSnapshot): string {
             <span class="mob-bento-badge">${notesCount}</span>
             <div class="mob-bento-body">
               <div class="mob-bento-title">Markdown Notes</div>
-              <div class="mob-bento-sub">Shared snippets & AI-writable notes</div>
+              <div class="mob-bento-sub">Shared snippets &amp; AI-writable notes</div>
             </div>
           </button>
 
@@ -15619,7 +15667,7 @@ function renderMobileStudioTab(state: ManagerSnapshot): string {
               <span class="mob-bento-badge">${poolCount}</span>
               <div class="mob-bento-body">
                 <div class="mob-bento-title">Proxy Pools</div>
-                <div class="mob-bento-sub">Per-account routing & health probes</div>
+                <div class="mob-bento-sub">Per-account routing &amp; health probes</div>
               </div>
             </button>
           `
@@ -15641,7 +15689,10 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
     <div class="mobile-im-header wx-mob-header">
       <div>
         <div class="mobile-im-title">Settings</div>
-        <div class="mob-header-subtitle">Workspace, appearance & sync</div>
+        <div class="mob-header-subtitle">Workspace, appearance &amp; sync</div>
+      </div>
+      <div class="mobile-im-header-actions">
+        <button id="mobile-cmd-palette-btn" class="mob-hdr-icon-btn" type="button" title="Search settings" aria-label="Search settings">${ICON_SEARCH}</button>
       </div>
     </div>
     <div class="mobile-im-scroll">
@@ -15650,39 +15701,53 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
           const acct = state.cloudAccount;
           const loggedIn = Boolean(acct?.loggedIn);
           const acctName = acct?.username?.trim() || "";
-          const initial = acctName ? acctName[0].toUpperCase() : "A";
-          const accText = `${state.accounts.length} ${state.accounts.length === 1 ? "account" : "accounts"}`;
-          const grpText = `${state.groupChats.length} ${state.groupChats.length === 1 ? "group" : "groups"}`;
+          const syncModeLabel = loggedIn ? (acct?.isOfficial ? "Official" : "Self-Hosted") : "Off";
           if (!loggedIn) {
             return `
-              <button id="open-account-btn" class="me-profile-card is-clickable" type="button">
-                ${renderAppLogoSvg("me-profile-logo")}
-                <div class="me-profile-meta">
-                  <div class="me-profile-name">Sign In / Cloud Sync</div>
-                  <div class="me-profile-sub">${accText} · ${grpText} · Cross-device sync</div>
+              <button id="open-account-btn" class="mob-settings-hero" type="button">
+                <div class="mob-settings-hero-top">
+                  ${renderAppLogoSvg("mob-settings-hero-logo")}
+                  <div>
+                    <div style="font-size:18px;font-weight:800;letter-spacing:-0.3px">Sign In / Cloud Sync</div>
+                    <div style="font-size:12.5px;opacity:0.78;margin-top:2px">Back up &amp; sync across all your devices</div>
+                  </div>
                 </div>
-                <span class="me-login-cta">Sign In</span>
+                <div class="mob-hero-stats-3">
+                  <div class="mob-hero-stat-box"><b>${state.accounts.length}</b><span>Accounts</span></div>
+                  <div class="mob-hero-stat-box"><b>${state.groupChats.length}</b><span>Groups</span></div>
+                  <div class="mob-hero-stat-box"><b>${syncModeLabel}</b><span>Cloud sync</span></div>
+                </div>
+                <div class="mob-settings-hero-cta">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                  <span>Sign In</span>
+                </div>
               </button>
             `;
           }
           return `
-            <button id="open-account-btn" class="me-profile-card is-clickable" type="button">
-              <div class="me-profile-avatar">${escapeHtml(initial)}</div>
-              <div class="me-profile-meta">
-                <div class="me-profile-title-row">
-                  <span class="me-profile-name">${escapeHtml(acctName)}</span>
+            <button id="open-account-btn" class="mob-settings-hero" type="button">
+              <div class="mob-settings-hero-top">
+                ${renderAppLogoSvg("mob-settings-hero-logo")}
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:18px;font-weight:800;letter-spacing:-0.3px">${escapeHtml(acctName)}</div>
+                  <div style="font-size:12.5px;opacity:0.78;margin-top:2px">${escapeHtml(acct?.isOfficial ? "Cloud Sync Active" : "Self-Hosted Sync Active")}</div>
                 </div>
-                <div class="me-profile-sub">${escapeHtml(acct?.isOfficial ? "Cloud Sync" : "Self-Hosted Sync")} · ${accText} · ${grpText}</div>
+                <span style="font-size:18px;opacity:0.8">›</span>
               </div>
-              <span class="me-cell-arrow">›</span>
+              <div class="mob-hero-stats-3">
+                <div class="mob-hero-stat-box"><b>${state.accounts.length}</b><span>Accounts</span></div>
+                <div class="mob-hero-stat-box"><b>${state.groupChats.length}</b><span>Groups</span></div>
+                <div class="mob-hero-stat-box"><b>${syncModeLabel}</b><span>Cloud sync</span></div>
+              </div>
             </button>
           `;
         })()}
 
-        <div class="me-section-title">Display & Performance</div>
+        <div class="me-section-title">Display &amp; Performance</div>
         <div class="mob-quick-prefs-card">
           <div class="mob-pref-row">
-            <span class="mob-pref-label">Theme</span>
+            <span class="mob-ic-sq amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>
+            <span class="mob-pref-label" style="flex:1;margin-left:10px">Theme</span>
             <div class="mob-seg-control" role="group" aria-label="Theme mode">
               <button class="mob-seg-btn ${themeMode === "system" ? "active" : ""}" data-mobile-theme-mode="system" type="button">Auto</button>
               <button class="mob-seg-btn ${themeMode === "light" ? "active" : ""}" data-mobile-theme-mode="light" type="button">Light</button>
@@ -15690,14 +15755,16 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
             </div>
           </div>
           <div class="mob-pref-row">
-            <span class="mob-pref-label">Density</span>
+            <span class="mob-ic-sq emerald"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></span>
+            <span class="mob-pref-label" style="flex:1;margin-left:10px">Density</span>
             <div class="mob-seg-control" role="group" aria-label="Layout density">
               <button class="mob-seg-btn ${appearanceConfig.density === "comfortable" ? "active" : ""}" data-mobile-density="comfortable" type="button">Comfort</button>
               <button class="mob-seg-btn ${appearanceConfig.density === "compact" ? "active" : ""}" data-mobile-density="compact" type="button">Compact</button>
             </div>
           </div>
           <div class="mob-pref-row">
-            <span class="mob-pref-label">Motion & GPU</span>
+            <span class="mob-ic-sq pink">${ICON_CMD_SPARK}</span>
+            <span class="mob-pref-label" style="flex:1;margin-left:10px">Motion &amp; GPU</span>
             <div class="mob-seg-control" role="group" aria-label="Performance mode">
               <button class="mob-seg-btn ${!appearanceConfig.performanceMode ? "active" : ""}" data-mobile-perf="0" type="button">Rich</button>
               <button class="mob-seg-btn ${appearanceConfig.performanceMode ? "active" : ""}" data-mobile-perf="1" type="button">60fps Fast</button>
@@ -15705,10 +15772,10 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
           </div>
         </div>
 
-        <div class="me-section-title">Sync & Intelligence</div>
+        <div class="me-section-title">Sync &amp; Intelligence</div>
         <div class="me-section">
           <button id="sync-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_SYNC}</span>
+            <span class="mob-ic-sq sky">${ICON_SYNC}</span>
             <span class="me-cell-main">
               <span class="me-cell-label">Encrypted Multi-Device Sync</span>
               <span class="me-cell-sub">${syncInd ? escapeHtml(syncInd.subtitle) : "LAN QR · WebDAV · Self-Hosted Realtime"}</span>
@@ -15717,30 +15784,34 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
             <span class="me-cell-arrow">›</span>
           </button>
           <button id="open-brain-mobile-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_BRAIN}</span>
+            <span class="mob-ic-sq indigo">${ICON_BRAIN}</span>
             <span class="me-cell-main">
               <span class="me-cell-label">Local Built-in Brain</span>
               <span class="me-cell-sub">${brainSummary ? escapeHtml(brainSummary) : "Device-local orchestrator LLM"}</span>
             </span>
+            <span class="badge-pill-muted" style="background:var(--mob-accent-soft);color:var(--mob-accent)">On-device</span>
             <span class="me-cell-arrow">›</span>
           </button>
         </div>
 
-        <div class="me-section-title">Developer & Guide</div>
+        <div class="me-section-title">Developer &amp; Guide</div>
         <div class="me-section">
-          <button id="open-developer-btn" class="me-cell" type="button">
-            <img src="${escapeHtml(DEVELOPER_PROFILE.avatarPath)}" alt="${escapeHtml(DEVELOPER_PROFILE.name)}" class="me-dev-avatar" draggable="false" />
+          <button id="open-developer-btn" class="me-cell me-dev-mini-card" type="button">
+            <span class="me-dev-ring">
+              <img src="${escapeHtml(DEVELOPER_PROFILE.avatarPath)}" alt="${escapeHtml(DEVELOPER_PROFILE.name)}" draggable="false" />
+            </span>
             <span class="me-cell-main">
               <span class="me-cell-label">${escapeHtml(DEVELOPER_PROFILE.name)}</span>
-              <span class="me-cell-sub">${escapeHtml(DEVELOPER_PROFILE.role)} · ${escapeHtml(DEVELOPER_PROFILE.location)}</span>
+              <span class="me-cell-sub" style="color:var(--mob-accent);font-weight:700">${escapeHtml(DEVELOPER_PROFILE.role)}</span>
+              <span class="me-cell-sub">${escapeHtml(DEVELOPER_PROFILE.location)}</span>
             </span>
             <span class="me-cell-arrow">›</span>
           </button>
           <button id="open-slideshow-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_CMD_SPARK}</span>
+            <span class="mob-ic-sq amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg></span>
             <span class="me-cell-main">
               <span class="me-cell-label">Feature Slideshow</span>
-              <span class="me-cell-sub">Replay the interactive welcome & feature tour</span>
+              <span class="me-cell-sub">Replay the interactive welcome &amp; feature tour</span>
             </span>
             <span class="me-cell-arrow">›</span>
           </button>
@@ -15749,7 +15820,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
         <div class="me-section-title">System</div>
         <div class="me-section">
           <button id="settings-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_SETTINGS}</span>
+            <span class="mob-ic-sq slate">${ICON_SETTINGS}</span>
             <span class="me-cell-main">
               <span class="me-cell-label">App Preferences</span>
               <span class="me-cell-sub">${supportsPool ? "Auto-approve · Direct protocol · Proxy pools" : "Auto-approve · Direct protocol · Translation"}</span>
@@ -15757,22 +15828,26 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
             <span class="me-cell-arrow">›</span>
           </button>
           <button id="check-update-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_UPDATE}</span>
+            <span class="mob-ic-sq green">${ICON_UPDATE}</span>
             <span class="me-cell-main">
               <span class="me-cell-label">App Updates</span>
-              <span class="me-cell-sub">${hasUpdate ? `New v${escapeHtml(updateState.result!.latestVersion)} available · Tap to install` : `v${escapeHtml(updateState.result?.currentVersion || "1.0.0")} · Syncs from GitHub Releases`}</span>
+              <span class="me-cell-sub">${hasUpdate ? `New v${escapeHtml(updateState.result!.latestVersion)} available · Tap to install` : `Syncs from GitHub Releases`}</span>
             </span>
-            ${hasUpdate ? `<span class="me-update-badge">Update</span>` : `<span class="badge-pill-muted">v${escapeHtml(updateState.result?.currentVersion || "1.0.0")}</span>`}
+            ${hasUpdate ? `<span class="me-update-badge">Update</span>` : `<span class="badge-pill-muted" style="background:rgba(22,163,74,0.14);color:var(--mob-ok)">v${escapeHtml(updateState.result?.currentVersion || "1.0.0")}</span>`}
             <span class="me-cell-arrow">›</span>
           </button>
           <button id="github-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${ICON_GITHUB}</span>
+            <span class="mob-ic-sq dark">${ICON_GITHUB}</span>
             <span class="me-cell-main">
               <span class="me-cell-label">Open Source Repository</span>
               <span class="me-cell-sub">github.com/sojibcreates-maker/AgentHub</span>
             </span>
             <span class="me-cell-arrow">›</span>
           </button>
+        </div>
+
+        <div class="dev-app-footer" style="margin-top:18px">
+          Made with <span style="color:#ef4444">♥</span> in Doha
         </div>
       </div>
     </div>
