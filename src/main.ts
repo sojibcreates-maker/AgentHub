@@ -9579,19 +9579,20 @@ function renderUpdateModal(): string {
     ? t("Update available: v{0}", escapeHtml(res!.latestVersion))
     : t("Check for updates");
 
-  const versionRow = res
-    ? `
-      <div class="update-version-row">
-        <span class="update-version-pill">${tHtml("Current: v{0}", escapeHtml(curVer))}</span>
-        ${
-          hasUpdate
-            ? `<span>→</span><span class="update-version-pill latest">${tHtml("Latest: v{0}", escapeHtml(res.latestVersion))}</span>`
-            : ""
-        }
-        ${res.size ? `<span class="update-size-label">${escapeHtml(formatBytes(res.size))}</span>` : ""}
+  const heroCard = `
+    <div class="upd-hero-card">
+      ${renderAppLogoSvg("upd-hero-logo")}
+      <div style="flex:1;min-width:0">
+        <div class="upd-hero-kicker">${hasUpdate ? tHtml("New version ready") : tHtml("Current version")}</div>
+        <div class="upd-hero-ver">v${escapeHtml(hasUpdate ? res!.latestVersion : curVer)}</div>
+        <div class="upd-hero-chips">
+          ${hasUpdate ? `<span class="upd-hero-chip">Current v${escapeHtml(curVer)}</span>` : ""}
+          ${res?.size ? `<span class="upd-hero-chip">${escapeHtml(formatBytes(res.size))}</span>` : ""}
+          <span class="upd-hero-chip">Apache-2.0</span>
+        </div>
       </div>
-    `
-    : `<div class="modal-desc">${tHtml("Checking GitHub Releases for updates...")}</div>`;
+    </div>
+  `;
 
   let bodyHtml = "";
   if (updateState.checking && !res) {
@@ -9603,13 +9604,17 @@ function renderUpdateModal(): string {
   } else if (res) {
     const noteText = res.releaseNotes.trim();
     if (hasUpdate) {
-      bodyHtml += `<div class="update-notes">${escapeHtml(noteText || t("Stability improvements and bug fixes."))}</div>`;
+      bodyHtml += `<div class="dev-sec-label" style="margin:6px 4px 4px">${tHtml("What's new")}</div>`;
+      bodyHtml += `<div class="upd-notes-card">${escapeHtml(noteText || t("Stability improvements and bug fixes."))}</div>`;
       if (!res.downloadUrl) {
         bodyHtml += `<div class="modal-desc">${tHtml("No automatic installer is available for this platform. Download it from the release page.")}</div>`;
       }
     } else {
-      bodyHtml += `<div class="modal-desc">${escapeHtml(noteText || t("You're up to date."))}</div>`;
+      bodyHtml += `<div class="dev-sec-label" style="margin:6px 4px 4px">${tHtml("Release notes")}</div>`;
+      bodyHtml += `<div class="upd-notes-card">${escapeHtml(noteText || t("You're up to date."))}</div>`;
     }
+  } else {
+    bodyHtml += `<div class="modal-desc">${tHtml("Checking GitHub Releases for updates...")}</div>`;
   }
 
   const prog = updateState.progress;
@@ -9649,7 +9654,7 @@ function renderUpdateModal(): string {
     updateState.installing ||
     updateState.outcomeStatus === "restarting";
   const primaryBtn = canInstall
-    ? `<button id="update-install-btn" class="btn primary" type="button" ${disablePrimary ? "disabled" : ""}>${
+    ? `<button id="update-install-btn" class="btn primary" style="width:100%" type="button" ${disablePrimary ? "disabled" : ""}>${
         updateState.installing
           ? t("Updating...")
           : updateState.outcomeStatus === "needs_permission"
@@ -9658,7 +9663,7 @@ function renderUpdateModal(): string {
               ? t("Download IPA")
               : t("Download and update")
       }</button>`
-    : `<button id="update-recheck-btn" class="btn primary" type="button" ${disablePrimary ? "disabled" : ""}>${
+    : `<button id="update-recheck-btn" class="btn primary" style="width:100%" type="button" ${disablePrimary ? "disabled" : ""}>${
         updateState.checking ? t("Checking...") : t("Check again")
       }</button>`;
 
@@ -9670,13 +9675,14 @@ function renderUpdateModal(): string {
     <div class="${modalOverlayClass()}" role="dialog" aria-modal="true">
       <div class="modal-card">
         <div class="modal-title">${title}</div>
-        ${versionRow}
+        <div class="modal-desc">${tHtml("Syncs from GitHub Releases")}</div>
+        ${heroCard}
         ${bodyHtml}
         <div class="modal-footer">
-          <button id="modal-cancel-btn" class="btn" type="button" ${updateState.installing ? "disabled" : ""}>${tHtml("Close")}</button>
+          ${primaryBtn}
           <button id="update-github-btn" class="btn" type="button">GitHub</button>
           ${pageBtn}
-          ${primaryBtn}
+          <button id="modal-cancel-btn" class="btn" type="button" ${updateState.installing ? "disabled" : ""}>${tHtml("Close")}</button>
         </div>
       </div>
     </div>
@@ -10840,7 +10846,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
             <div class="sync-section-title">${tHtml("WebDAV Private Cloud")}</div>
             <div class="modal-hint">${tHtml("Supports Jianguoyun, Nextcloud, AList/OpenList, NAS WebDAV. All data is AES-256-GCM E2EE before upload.")}</div>
             ${providerTabsHtml}
-            <input id="sync-webdav-url" class="modal-input" maxlength="512" placeholder="${tHtml("WebDAV URL (e.g. https://dav.jianguoyun.com/dav/diehao/)")}" value="${escapeHtml(modal.webdavUrlDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
+            <input id="sync-webdav-url" class="modal-input" maxlength="512" placeholder="${tHtml("WebDAV URL (e.g. https://dav.example.com/agenthub/)")}" value="${escapeHtml(modal.webdavUrlDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
             <div class="sync-inline-row">
               <input id="sync-webdav-user" class="modal-input" maxlength="128" placeholder="${tHtml("Username / email")}" value="${escapeHtml(modal.webdavUserDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
               <input id="sync-webdav-pass" class="modal-input" type="password" maxlength="256" placeholder="${tHtml("App password")}" value="${escapeHtml(modal.webdavPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
@@ -15391,7 +15397,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
         <div class="qq-section">
           <div class="qq-section-head" data-toggle-qq-group="external">
             <span class="qq-chevron ${extCollapsed ? "collapsed" : ""}">▾</span>
-            <span class="qq-section-icon">${ICON_USER_PLUS}</span>
+            <span class="qq-section-icon ext-icon">${ICON_USER_PLUS}</span>
             <span class="qq-section-title">API / CLI Agents</span>
             <span class="qq-section-count">${filteredExts.length}</span>
             <button id="manage-external-agents-btn" class="qq-head-manage-btn" type="button">Manage</button>
@@ -15598,7 +15604,7 @@ function renderMobileStudioTab(state: ManagerSnapshot): string {
         <div class="mob-bento-grid">
           <button id="open-dashboard-btn" class="mob-bento-card" type="button">
             <span class="mob-bento-icon">${ICON_DASHBOARD}</span>
-            ${alertCount > 0 ? `<span class="mob-bento-badge alert">${alertCount} alerts</span>` : ""}
+            ${alertCount > 0 ? `<span class="mob-bento-badge alert">${alertCount} ${alertCount === 1 ? "alert" : "alerts"}</span>` : ""}
             <div class="mob-bento-body">
               <div class="mob-bento-title">Quota Dashboard</div>
               <div class="mob-bento-sub">Monitor limits, expiry &amp; best accounts</div>

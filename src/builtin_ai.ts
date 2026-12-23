@@ -86,7 +86,7 @@ const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
     answer: (_snap) =>
       [
         "**AgentHub Auto-Update** syncs directly with `sojibcreates-maker/AgentHub`:",
-        "• Every push to `main` triggers GitHub Actions to build, sign, and publish a new Android APK + `latest.json` manifest.",
+        "• Every push to `main` triggers GitHub Actions to build and publish **Android (APK)**, **Linux (AppImage & .deb)**, **Windows (NSIS .exe)**, and **macOS (.dmg)** releases + a unified `latest.json` manifest.",
         "• Inside the app, go to **Settings → App Updates** (or tap **Check Now** below).",
         "• AgentHub verifies the APK's **SHA-256 checksum** before launching the Android installer so updates are always authentic.",
       ].join("\n"),

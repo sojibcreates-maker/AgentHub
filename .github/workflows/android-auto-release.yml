@@ -1,4 +1,4 @@
-name: Auto Build & Release Android APK
+name: Auto Build & Release (Android, Linux, Windows, macOS)
 
 on:
   push:
@@ -13,6 +13,7 @@ on:
       - "src-tauri/src/**"
       - "src-tauri/plugins/**"
       - "src-tauri/icons/**"
+      - "src-tauri/nsis/**"
       - "src-tauri/tauri.conf.json"
       - "src-tauri/Cargo.toml"
   workflow_dispatch:
@@ -29,7 +30,33 @@ env:
   ANDROID_NDK_VERSION: "28.2.13676358"
 
 jobs:
-  build-android-release:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compute release version
+        id: ver
+        run: |
+          base=$(node -p "require('./package.json').version")
+          major_minor=$(echo "$base" | cut -d. -f1-2)
+          base_patch=$(echo "$base" | cut -d. -f3)
+          next_patch=$((base_patch + GITHUB_RUN_NUMBER))
+          version="${major_minor}.${next_patch}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+  build-android:
+    needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -70,21 +97,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ./src-tauri -> target
-
-      - name: Compute release version
-        id: ver
-        run: |
-          base=$(node -p "require('./package.json').version")
-          major_minor=$(echo "$base" | cut -d. -f1-2)
-          base_patch=$(echo "$base" | cut -d. -f3)
-          next_patch=$((base_patch + GITHUB_RUN_NUMBER))
-          version="${major_minor}.${next_patch}"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          key: android
 
       - name: Stamp version into app configs
         run: |
-          v="${{ steps.ver.outputs.version }}"
+          v="${{ needs.prepare.outputs.version }}"
           node -e "
             const fs = require('fs');
             const pkg = JSON.parse(fs.readFileSync('package.json','utf8'));
@@ -146,7 +163,6 @@ jobs:
           test "$ok" -eq 1
 
       - name: Align and Sign APK
-        id: apk
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -156,10 +172,10 @@ jobs:
           umask 077
           unsigned=$(find src-tauri/gen/android/app/build/outputs/apk -path '*/release/*-unsigned.apk' | head -n 1)
           : "${unsigned:?Missing unsigned release APK}"
-          out_dir="${RUNNER_TEMP}/release_out"
+          out_dir="${RUNNER_TEMP}/release_android"
           mkdir -p "$out_dir"
           aligned="$out_dir/aligned.apk"
-          final="$out_dir/AgentHub-v${{ steps.ver.outputs.version }}-android-release.apk"
+          final="$out_dir/AgentHub-v${{ needs.prepare.outputs.version }}-android-release.apk"
 
           "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}/zipalign" -P 16 -f 4 "$unsigned" "$aligned"
 
@@ -183,47 +199,267 @@ jobs:
             --out "$final" "$aligned"
           "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}/apksigner" verify --verbose "$final"
 
-          sha=$(sha256sum "$final" | awk '{print $1}')
-          sz=$(stat -c%s "$final")
-          tag="${{ steps.ver.outputs.tag }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: ${{ runner.temp }}/release_android/AgentHub-v${{ needs.prepare.outputs.version }}-android-release.apk
+          if-no-files-found: error
+
+  build-linux:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+          key: linux
+
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libjavascriptcoregtk-4.1-dev \
+            libsoup-3.0-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libxdo-dev \
+            libxtst-dev \
+            libxrandr-dev \
+            libx11-dev \
+            libxcb1-dev \
+            libxkbcommon-dev \
+            libdbus-1-dev \
+            libpipewire-0.3-dev \
+            libclang-dev \
+            libgbm-dev \
+            libdrm-dev \
+            libasound2-dev \
+            patchelf \
+            file
+
+      - name: Stamp version into app configs
+        run: |
+          v="${{ needs.prepare.outputs.version }}"
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json','utf8'));
+            pkg.version = '$v';
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+            const tc = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json','utf8'));
+            tc.version = '$v';
+            fs.writeFileSync('src-tauri/tauri.conf.json', JSON.stringify(tc, null, 2) + '\n');
+          "
+          sed -i "s/^version = \".*\"/version = \"$v\"/" src-tauri/Cargo.toml
+
+      - name: Install npm dependencies and build Linux bundles
+        run: |
+          npm ci --ignore-scripts
+          npm run tauri -- build --bundles appimage,deb --ci
+
+      - name: Collect Linux artifacts
+        run: |
+          v="${{ needs.prepare.outputs.version }}"
+          out_dir="${RUNNER_TEMP}/release_linux"
+          mkdir -p "$out_dir"
+          appimage=$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' | head -n 1 || true)
+          deb=$(find src-tauri/target/release/bundle/deb -name '*.deb' | head -n 1 || true)
+          if [ -n "$appimage" ]; then cp "$appimage" "$out_dir/AgentHub-v${v}-linux-amd64.AppImage"; fi
+          if [ -n "$deb" ]; then cp "$deb" "$out_dir/AgentHub-v${v}-linux-amd64.deb"; fi
+          ls -lh "$out_dir"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: ${{ runner.temp }}/release_linux/*
+          if-no-files-found: error
+
+  build-windows:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+          key: windows
+
+      - name: Stamp version into app configs
+        shell: bash
+        run: |
+          v="${{ needs.prepare.outputs.version }}"
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json','utf8'));
+            pkg.version = '$v';
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+            const tc = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json','utf8'));
+            tc.version = '$v';
+            fs.writeFileSync('src-tauri/tauri.conf.json', JSON.stringify(tc, null, 2) + '\n');
+          "
+          sed -i "s/^version = \".*\"/version = \"$v\"/" src-tauri/Cargo.toml
+
+      - name: Install npm dependencies and build Windows NSIS installer
+        shell: bash
+        run: |
+          npm ci --ignore-scripts
+          npm run tauri -- build --bundles nsis --ci
+
+      - name: Collect Windows artifact
+        shell: bash
+        run: |
+          v="${{ needs.prepare.outputs.version }}"
+          out_dir="${RUNNER_TEMP}/release_windows"
+          mkdir -p "$out_dir"
+          exe=$(find src-tauri/target/release/bundle/nsis -name '*-setup.exe' | head -n 1)
+          : "${exe:?Missing Windows NSIS setup.exe}"
+          cp "$exe" "$out_dir/AgentHub-v${v}-windows-setup.exe"
+          ls -lh "$out_dir"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: ${{ runner.temp }}/release_windows/*
+          if-no-files-found: error
+
+  build-macos:
+    needs: prepare
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+          key: macos
+
+      - name: Stamp version into app configs
+        run: |
+          v="${{ needs.prepare.outputs.version }}"
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json','utf8'));
+            pkg.version = '$v';
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+            const tc = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json','utf8'));
+            tc.version = '$v';
+            fs.writeFileSync('src-tauri/tauri.conf.json', JSON.stringify(tc, null, 2) + '\n');
+          "
+          sed -i '' "s/^version = \".*\"/version = \"$v\"/" src-tauri/Cargo.toml
+
+      - name: Install npm dependencies and build macOS DMG
+        run: |
+          npm ci --ignore-scripts
+          npm run tauri -- build --bundles dmg --ci
+
+      - name: Collect macOS artifact
+        run: |
+          v="${{ needs.prepare.outputs.version }}"
+          out_dir="${RUNNER_TEMP}/release_macos"
+          mkdir -p "$out_dir"
+          dmg=$(find src-tauri/target/release/bundle/dmg -name '*.dmg' | head -n 1)
+          : "${dmg:?Missing macOS DMG}"
+          cp "$dmg" "$out_dir/AgentHub-v${v}-macos.dmg"
+          ls -lh "$out_dir"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: ${{ runner.temp }}/release_macos/*
+          if-no-files-found: error
+
+  publish-release:
+    needs: [prepare, build-android, build-linux, build-windows, build-macos]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+
+      - name: Download all built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/all_artifacts
+          merge-multiple: true
+
+      - name: Build unified latest.json and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ needs.prepare.outputs.version }}"
+          tag="${{ needs.prepare.outputs.tag }}"
           pub_date=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           notes=$(git log -n 8 --pretty=format:"- %s" || echo "Release $tag")
+          art_dir="${RUNNER_TEMP}/all_artifacts"
+          ls -lh "$art_dir"
+
+          platforms_json="{}"
+          add_platform() {
+            local key="$1"
+            local fname="$2"
+            local fpath="$art_dir/$fname"
+            if [ -f "$fpath" ]; then
+              local sha sz url
+              sha=$(sha256sum "$fpath" | awk '{print $1}')
+              sz=$(stat -c%s "$fpath")
+              url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${fname}"
+              platforms_json=$(echo "$platforms_json" | jq \
+                --arg k "$key" --arg u "$url" --arg s "$sha" --arg f "$fname" --argjson z "$sz" \
+                '. + {($k): {url: $u, sha256: $s, filename: $f, size: $z}}')
+            fi
+          }
+
+          add_platform "android" "AgentHub-v${v}-android-release.apk"
+          add_platform "linux" "AgentHub-v${v}-linux-amd64.AppImage"
+          add_platform "windows" "AgentHub-v${v}-windows-setup.exe"
+          add_platform "macos" "AgentHub-v${v}-macos.dmg"
 
           jq -n \
-            --arg version "${{ steps.ver.outputs.version }}" \
+            --arg version "$v" \
             --arg notes "$notes" \
             --arg pub_date "$pub_date" \
             --arg release_page_url "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}" \
-            --arg apk_url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/AgentHub-v${{ steps.ver.outputs.version }}-android-release.apk" \
-            --arg apk_sha "$sha" \
-            --arg filename "AgentHub-v${{ steps.ver.outputs.version }}-android-release.apk" \
-            --argjson apk_size "$sz" \
+            --argjson platforms "$platforms_json" \
             '{
               version: $version,
               notes: $notes,
               pub_date: $pub_date,
               release_page_url: $release_page_url,
-              platforms: {
-                android: {
-                  url: $apk_url,
-                  sha256: $apk_sha,
-                  filename: $filename,
-                  size: $apk_size
-                }
-              }
-            }' > "$out_dir/latest.json"
+              platforms: $platforms
+            }' > "$art_dir/latest.json"
 
-          echo "final=$final" >> "$GITHUB_OUTPUT"
-          echo "manifest=$out_dir/latest.json" >> "$GITHUB_OUTPUT"
-          printf '%s\n' "$notes" > "$out_dir/notes.txt"
+          printf '%s\n' "$notes" > "${RUNNER_TEMP}/notes.txt"
 
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="${{ steps.ver.outputs.tag }}"
-          gh release create "$tag" \
-            "${{ steps.apk.outputs.final }}" \
-            "${{ steps.apk.outputs.manifest }}" \
+          gh release create "$tag" "$art_dir"/* \
             --title "AgentHub $tag" \
-            --notes-file "${RUNNER_TEMP}/release_out/notes.txt"
+            --notes-file "${RUNNER_TEMP}/notes.txt"

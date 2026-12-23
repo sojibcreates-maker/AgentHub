@@ -18,7 +18,7 @@
   "bundle": {
     "active": true,
     "shortDescription": "AgentHub — Multi-Agent AI Workspace & Privacy Browser",
-    "targets": ["dmg", "nsis"],
+    "targets": ["dmg", "nsis", "appimage", "deb"],
     "macOS": {
       "minimumSystemVersion": "14.0"
     },

@@ -258,11 +258,12 @@ fn default_filename_for_platform(version: &str, url: &str) -> String {
   }
   let ver = clean_version(version);
   match crate::platform::current_platform_name() {
-    "macos" => format!("account-manager-{ver}-macos.app.tar.gz"),
-    "windows" => format!("account-manager-{ver}-windows-setup.exe"),
-    "android" => format!("account-manager-{ver}-android.apk"),
-    "ios" => "account-manager-ios-unsigned.ipa".to_string(),
-    _ => format!("account-manager-{ver}.bin"),
+    "macos" => format!("AgentHub-v{ver}-macos.dmg"),
+    "windows" => format!("AgentHub-v{ver}-windows-setup.exe"),
+    "linux" => format!("AgentHub-v{ver}-linux-amd64.AppImage"),
+    "android" => format!("AgentHub-v{ver}-android-release.apk"),
+    "ios" => format!("AgentHub-v{ver}-ios-unsigned.ipa"),
+    _ => format!("AgentHub-v{ver}.bin"),
   }
 }
 
@@ -283,6 +284,14 @@ fn select_github_asset<'a>(assets: &'a [GithubAsset], platform: &str) -> Option<
         assets
           .iter()
           .find(|a| a.name.to_ascii_lowercase().ends_with(".exe"))
+      }),
+    "linux" => assets
+      .iter()
+      .find(|a| a.name.to_ascii_lowercase().ends_with(".appimage"))
+      .or_else(|| {
+        assets
+          .iter()
+          .find(|a| a.name.to_ascii_lowercase().ends_with(".deb"))
       }),
     "android" => assets
       .iter()
