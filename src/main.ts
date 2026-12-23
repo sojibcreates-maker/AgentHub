@@ -74,6 +74,14 @@ import {
   saveRecentBrowserUrl,
 } from "./mobile_features";
 import {
+  type BuiltinAiMessage,
+  clearBuiltinAiHistory,
+  generateBuiltinAiReply,
+  loadBuiltinAiHistory,
+  renderBuiltinAiModalHtml,
+  saveBuiltinAiHistory,
+} from "./builtin_ai";
+import {
   attachLiquidLens,
   animateModalMorphClose,
   animateModalMorphOpen,
@@ -746,6 +754,11 @@ type ModalMode =
     }
   | { kind: "update" }
   | { kind: "developer" }
+  | {
+      kind: "builtin-ai";
+      messages: BuiltinAiMessage[];
+      draft: string;
+    }
   | {
       kind: "ai-tools";
       tab: "enhancer" | "scratchpad";
@@ -9726,13 +9739,92 @@ function clearSlideshowTimer(): void {
   }
 }
 
+function syncSlideshowPortal(): void {
+  const existing = document.getElementById("mob-slideshow-portal");
+  if (!slideshowOpen) {
+    existing?.remove();
+    return;
+  }
+  let portal = existing;
+  if (!portal) {
+    portal = document.createElement("div");
+    portal.id = "mob-slideshow-portal";
+    document.body.appendChild(portal);
+  }
+  portal.innerHTML = renderSlideshowOverlayHtml(
+    slideshowIndex,
+    slideshowAutoPlay,
+    isSlideshowAutoDisabled(),
+    renderAppLogoSvg("ss-logo-svg")
+  );
+  portal.querySelector("#ss-skip-btn")?.addEventListener("click", () => closeSlideshow());
+  portal.querySelector("#ss-finish-btn")?.addEventListener("click", () => closeSlideshow());
+  portal.querySelector("#ss-prev-btn")?.addEventListener("click", () => {
+    slideshowAutoPlay = false;
+    clearSlideshowTimer();
+    slideshowIndex = Math.max(0, slideshowIndex - 1);
+    syncSlideshowPortal();
+  });
+  portal.querySelector("#ss-next-btn")?.addEventListener("click", () => {
+    slideshowAutoPlay = false;
+    clearSlideshowTimer();
+    slideshowIndex = Math.min(SLIDESHOW_SLIDES.length - 1, slideshowIndex + 1);
+    syncSlideshowPortal();
+  });
+  portal.querySelector("#ss-autoplay-btn")?.addEventListener("click", () => {
+    slideshowAutoPlay = !slideshowAutoPlay;
+    if (slideshowAutoPlay) {
+      scheduleSlideshowTick();
+    } else {
+      clearSlideshowTimer();
+    }
+    syncSlideshowPortal();
+  });
+  portal.querySelector<HTMLInputElement>("#ss-dont-show-checkbox")?.addEventListener("change", (ev) => {
+    setSlideshowAutoDisabled((ev.currentTarget as HTMLInputElement).checked);
+  });
+  portal.querySelectorAll<HTMLElement>("[data-ss-dot]").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      const idx = Number(dot.dataset.ssDot);
+      if (!Number.isFinite(idx)) return;
+      slideshowAutoPlay = false;
+      clearSlideshowTimer();
+      slideshowIndex = Math.max(0, Math.min(SLIDESHOW_SLIDES.length - 1, idx));
+      syncSlideshowPortal();
+    });
+  });
+  portal.querySelectorAll<HTMLElement>("[data-ss-cta]").forEach((cta) => {
+    cta.addEventListener("click", async () => {
+      const act = cta.dataset.ssCta;
+      closeSlideshow();
+      if (act === "browser") {
+        await invoke("open_inapp_browser", {
+          url: "https://www.google.com",
+          title: "Built-In Browser",
+          proxyUrl: null,
+        }).catch((err) => showInlineNotice(String(err)));
+      } else if (act === "studio") {
+        mobileTab = "studio";
+        rerenderPreservingScroll();
+      } else if (act === "developer") {
+        await setModal({ kind: "developer" });
+      } else if (act === "update") {
+        await setModal({ kind: "update" });
+        if (!updateState.checking && !updateState.installing) {
+          await runCheckForUpdates(true);
+        }
+      }
+    });
+  });
+}
+
 function scheduleSlideshowTick(): void {
   clearSlideshowTimer();
   if (!slideshowOpen || !slideshowAutoPlay) return;
   slideshowTimer = window.setTimeout(() => {
     if (!slideshowOpen || !slideshowAutoPlay) return;
     slideshowIndex = (slideshowIndex + 1) % SLIDESHOW_SLIDES.length;
-    rerenderPreservingScroll();
+    syncSlideshowPortal();
     scheduleSlideshowTick();
   }, 4500);
 }
@@ -9741,14 +9833,14 @@ function openSlideshow(startIndex = 0): void {
   slideshowIndex = Math.max(0, Math.min(SLIDESHOW_SLIDES.length - 1, startIndex));
   slideshowOpen = true;
   slideshowAutoPlay = true;
-  rerenderPreservingScroll();
+  syncSlideshowPortal();
   scheduleSlideshowTick();
 }
 
 function closeSlideshow(): void {
   slideshowOpen = false;
   clearSlideshowTimer();
-  rerenderPreservingScroll();
+  syncSlideshowPortal();
 }
 
 function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
@@ -9768,7 +9860,10 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
   }
   if (modal.kind === "developer") {
     const appVer = updateState.result?.currentVersion || "1.0.0";
-    return renderDeveloperModalHtml(appVer);
+    return renderDeveloperModalHtml(appVer, modalOverlayClass());
+  }
+  if (modal.kind === "builtin-ai") {
+    return renderBuiltinAiModalHtml(modal.messages, modal.draft, modalOverlayClass());
   }
   if (modal.kind === "ai-tools") {
     return renderAiToolsModalHtml(
@@ -9776,7 +9871,8 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       modal.draft,
       modal.preset,
       modal.output,
-      modal.scratchpad
+      modal.scratchpad,
+      modalOverlayClass()
     );
   }
   if (modal.kind === "thanks") {
@@ -14122,6 +14218,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       }
     }
     const quickCmds: Array<{ label: string; tag: string; action: string }> = [
+      { label: "AgentHub Built-In AI Assistant", tag: "AI", action: "open-builtin-ai" },
       { label: "Open Built-In Privacy Browser", tag: "Browser", action: "open-browser" },
       { label: "AI Prompt Enhancer & Scratchpad", tag: "Toolkit", action: "open-ai-tools" },
       { label: "Replay Feature Slideshow", tag: "Guide", action: "open-slideshow" },
@@ -15080,6 +15177,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
         </div>
       </div>
       <div class="mobile-im-header-actions">
+        <button class="mob-hdr-icon-btn" data-open-builtin-ai="1" type="button" title="AgentHub Built-In AI" aria-label="AgentHub Built-In AI">${ICON_CMD_SPARK}</button>
         <button class="mob-hdr-icon-btn" data-open-inapp-browser="https://www.google.com" type="button" title="Built-In Browser" aria-label="Built-In Browser"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
         <button id="mobile-cmd-palette-btn" class="mob-hdr-icon-btn" type="button" title="Command Palette" aria-label="Command Palette">${ICON_SEARCH}</button>
         <button id="mobile-chat-sort-toggle-btn" class="ghost-icon-btn mobile-sort-btn ${desktopChatSortMode === "recent" ? "active" : ""}" data-chat-sort-toggle="1" type="button" title="${desktopChatSortMode === "recent" ? "Sorted by recent activity" : "Manual pinned order"}" aria-label="Sort chats">${ICON_SORT}<span>${desktopChatSortMode === "recent" ? "Recent" : "Manual"}</span></button>
@@ -15442,6 +15540,14 @@ function renderMobileStudioTab(state: ManagerSnapshot): string {
         }
 
         <div class="mob-bento-grid">
+          <button id="open-builtin-ai-btn" class="mob-bento-card is-wide" type="button">
+            <span class="mob-bento-icon">${ICON_CMD_SPARK}</span>
+            <span class="mob-bento-badge">Trained AI</span>
+            <div class="mob-bento-body">
+              <div class="mob-bento-title">AgentHub Built-In AI</div>
+              <div class="mob-bento-sub">Offline-ready assistant trained for AgentHub, workflows, proxies & diagnostics</div>
+            </div>
+          </button>
           <button id="open-dashboard-btn" class="mob-bento-card" type="button">
             <span class="mob-bento-icon">${ICON_DASHBOARD}</span>
             ${alertCount > 0 ? `<span class="mob-bento-badge alert">${alertCount} alerts</span>` : ""}
@@ -18997,6 +19103,7 @@ function render(): void {
     "pool-sub-url-input",
     "pool-sub-filter-input",
     "cmd-palette-input",
+    "bai-chat-input",
     "account-username-input",
     "account-password-input",
     "account-password-confirm-input",
@@ -19085,7 +19192,6 @@ function render(): void {
           ${renderDesktopNoticeToast(snapshot)}
           ${renderDownloadToast()}
           ${renderModal(snapshot, provider)}
-          ${slideshowOpen ? renderSlideshowOverlayHtml(slideshowIndex, slideshowAutoPlay, isSlideshowAutoDisabled(), renderAppLogoSvg("ss-logo-svg")) : ""}
         </div>
       `;
     } else {
@@ -26894,63 +27000,126 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     showInlineNotice("Scratchpad copied");
   });
 
-  if (slideshowOpen) {
-    document.querySelector("#ss-skip-btn")?.addEventListener("click", () => closeSlideshow());
-    document.querySelector("#ss-finish-btn")?.addEventListener("click", () => closeSlideshow());
-    document.querySelector("#ss-prev-btn")?.addEventListener("click", () => {
-      slideshowAutoPlay = false;
-      clearSlideshowTimer();
-      slideshowIndex = Math.max(0, slideshowIndex - 1);
-      rerenderPreservingScroll();
+  const openBuiltinAiModal = async () => {
+    if (modal.kind !== "none") return;
+    await setModal({
+      kind: "builtin-ai",
+      messages: loadBuiltinAiHistory(),
+      draft: "",
     });
-    document.querySelector("#ss-next-btn")?.addEventListener("click", () => {
-      slideshowAutoPlay = false;
-      clearSlideshowTimer();
-      slideshowIndex = Math.min(SLIDESHOW_SLIDES.length - 1, slideshowIndex + 1);
-      rerenderPreservingScroll();
+    const scrollEl = document.getElementById("bai-messages-scroll");
+    if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+  };
+
+  document.querySelector("#open-builtin-ai-btn")?.addEventListener("click", () => {
+    void openBuiltinAiModal();
+  });
+
+  document.querySelectorAll<HTMLElement>("[data-open-builtin-ai]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      void openBuiltinAiModal();
     });
-    document.querySelector("#ss-autoplay-btn")?.addEventListener("click", () => {
-      slideshowAutoPlay = !slideshowAutoPlay;
-      if (slideshowAutoPlay) {
-        scheduleSlideshowTick();
-      } else {
-        clearSlideshowTimer();
+  });
+
+  if (modal.kind === "builtin-ai") {
+    const scrollEl = document.getElementById("bai-messages-scroll");
+    if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+
+    const sendBuiltinAiQuery = (overrideText?: string) => {
+      if (modal.kind !== "builtin-ai") return;
+      const query = (overrideText ?? modal.draft).trim();
+      if (!query) return;
+      const userMsg: BuiltinAiMessage = {
+        id: `u-${Date.now()}`,
+        role: "user",
+        text: query,
+        timestamp: Date.now(),
+      };
+      const aiMsg = generateBuiltinAiReply(query, snapshot);
+      modal.messages = [...modal.messages, userMsg, aiMsg];
+      if (!overrideText) modal.draft = "";
+      saveBuiltinAiHistory(modal.messages);
+      rerenderPreservingScroll();
+      requestAnimationFrame(() => {
+        const s = document.getElementById("bai-messages-scroll");
+        if (s) s.scrollTop = s.scrollHeight;
+      });
+    };
+
+    document.querySelector<HTMLTextAreaElement>("#bai-chat-input")?.addEventListener("input", (ev) => {
+      if (modal.kind !== "builtin-ai") return;
+      modal.draft = (ev.currentTarget as HTMLTextAreaElement).value;
+    });
+
+    document.querySelector<HTMLTextAreaElement>("#bai-chat-input")?.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        sendBuiltinAiQuery();
       }
+    });
+
+    document.querySelector("#bai-send-btn")?.addEventListener("click", () => {
+      sendBuiltinAiQuery();
+    });
+
+    document.querySelector("#bai-clear-btn")?.addEventListener("click", () => {
+      if (modal.kind !== "builtin-ai") return;
+      modal.messages = clearBuiltinAiHistory();
       rerenderPreservingScroll();
     });
-    document.querySelector<HTMLInputElement>("#ss-dont-show-checkbox")?.addEventListener("change", (ev) => {
-      setSlideshowAutoDisabled((ev.currentTarget as HTMLInputElement).checked);
-    });
-    document.querySelectorAll<HTMLElement>("[data-ss-dot]").forEach((dot) => {
-      dot.addEventListener("click", () => {
-        const idx = Number(dot.dataset.ssDot);
-        if (!Number.isFinite(idx)) return;
-        slideshowAutoPlay = false;
-        clearSlideshowTimer();
-        slideshowIndex = Math.max(0, Math.min(SLIDESHOW_SLIDES.length - 1, idx));
-        rerenderPreservingScroll();
+
+    document.querySelectorAll<HTMLElement>("[data-bai-prompt]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const promptText = chip.dataset.baiPrompt;
+        if (promptText) sendBuiltinAiQuery(promptText);
       });
     });
-    document.querySelectorAll<HTMLElement>("[data-ss-cta]").forEach((cta) => {
-      cta.addEventListener("click", async () => {
-        const act = cta.dataset.ssCta;
-        closeSlideshow();
-        if (act === "browser") {
+
+    document.querySelectorAll<HTMLButtonElement>("[data-bai-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const txt = btn.dataset.baiCopy;
+        if (!txt) return;
+        await copyTextWithFlash(txt, btn);
+        showInlineNotice("Copied AI response");
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>("[data-bai-action]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const act = btn.dataset.baiAction;
+        await setModal({ kind: "none" });
+        if (act === "open-browser") {
           await invoke("open_inapp_browser", {
             url: "https://www.google.com",
             title: "Built-In Browser",
             proxyUrl: null,
           }).catch((err) => showInlineNotice(String(err)));
-        } else if (act === "studio") {
-          mobileTab = "studio";
-          rerenderPreservingScroll();
-        } else if (act === "developer") {
-          await setModal({ kind: "developer" });
-        } else if (act === "update") {
+        } else if (act === "check-update") {
           await setModal({ kind: "update" });
           if (!updateState.checking && !updateState.installing) {
             await runCheckForUpdates(true);
           }
+        } else if (act === "open-dashboard") {
+          await openDashboardModal();
+        } else if (act === "open-broadcast") {
+          await openSettingsModal("broadcast");
+        } else if (act === "open-ai-tools") {
+          await setModal({
+            kind: "ai-tools",
+            tab: "enhancer",
+            draft: "",
+            preset: "deep",
+            output: "",
+            scratchpad: loadQuickScratchpad(),
+          });
+        } else if (act === "open-developer") {
+          await setModal({ kind: "developer" });
+        } else if (act === "open-slideshow") {
+          openSlideshow(0);
+        } else if (act === "open-sync") {
+          await openSyncModal();
+        } else if (act === "open-settings") {
+          await openSettingsModal("general");
         }
       });
     });
@@ -31411,6 +31580,12 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         await openSettingsModal("appearance");
       } else if (act === "cycle-theme") {
         cycleThemeMode();
+      } else if (act === "open-builtin-ai") {
+        await setModal({
+          kind: "builtin-ai",
+          messages: loadBuiltinAiHistory(),
+          draft: "",
+        });
       } else if (act === "open-browser") {
         await invoke("open_inapp_browser", {
           url: "https://www.google.com",
