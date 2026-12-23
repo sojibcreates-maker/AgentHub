@@ -296,7 +296,7 @@ export const SLIDESHOW_SLIDES: readonly SlideshowSlide[] = [
   },
   {
     badge: "MEET THE DEVELOPER",
-    title: "Md. Sojib Hossain",
+    title: "Md Sojib Hossain",
     subtitle: "App Developer & Creator · Doha, Qatar 🇶🇦 • From Bangladesh 🇧🇩",
     bullets: [
       "GitHub: github.com/sojibcreates-maker",

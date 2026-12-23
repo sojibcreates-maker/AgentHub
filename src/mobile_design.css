@@ -8,13 +8,13 @@
   --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.mobile-shell.wx-mobile {
+:root {
   --mob-bg: #f6f7fb;
   --mob-surface: #ffffff;
   --mob-surface-2: #f1f3f9;
   --mob-surface-glass: rgba(255, 255, 255, 0.86);
-  --mob-border: rgba(15, 23, 42, 0.065);
-  --mob-border-strong: rgba(15, 23, 42, 0.12);
+  --mob-border: rgba(15, 23, 42, 0.08);
+  --mob-border-strong: rgba(15, 23, 42, 0.14);
   --mob-text: #0b0f19;
   --mob-text-sub: #5b6476;
   --mob-text-muted: #8b94a5;
@@ -25,7 +25,23 @@
   --mob-ok: #10b981;
   --mob-warn: #f59e0b;
   --mob-err: #ef4444;
+}
 
+:root[data-theme="dark"] {
+  --mob-bg: #080a0f;
+  --mob-surface: #11151e;
+  --mob-surface-2: #171c28;
+  --mob-surface-glass: rgba(17, 21, 30, 0.88);
+  --mob-border: rgba(255, 255, 255, 0.08);
+  --mob-border-strong: rgba(255, 255, 255, 0.16);
+  --mob-text: #f3f4f6;
+  --mob-text-sub: #94a3b8;
+  --mob-text-muted: #64748b;
+  --mob-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --mob-shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+}
+
+.mobile-shell.wx-mobile {
   font-family: var(--font-sans);
   background: var(--mob-bg);
   color: var(--mob-text);
@@ -33,17 +49,6 @@
 }
 
 :root[data-theme="dark"] .mobile-shell.wx-mobile {
-  --mob-bg: #080a0f;
-  --mob-surface: #11151e;
-  --mob-surface-2: #171c28;
-  --mob-surface-glass: rgba(17, 21, 30, 0.88);
-  --mob-border: rgba(255, 255, 255, 0.075);
-  --mob-border-strong: rgba(255, 255, 255, 0.14);
-  --mob-text: #f3f4f6;
-  --mob-text-sub: #94a3b8;
-  --mob-text-muted: #64748b;
-  --mob-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
-  --mob-shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
   background: var(--mob-bg);
 }
 
