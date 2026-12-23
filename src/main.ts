@@ -32781,9 +32781,8 @@ async function bootstrap(): Promise<void> {
   }
   render();
   (window as unknown as { __maamAppMounted?: boolean }).__maamAppMounted = true;
-  if (isMobilePlatform(snapshot.platform) && !isSlideshowAutoDisabled()) {
-    openSlideshow(0);
-  }
+  // Startup slideshow removed: the feature tour now opens only from
+  // Settings → Feature Slideshow (or Studio), never automatically on launch.
   if (!isMobilePlatform(snapshot.platform)) {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
