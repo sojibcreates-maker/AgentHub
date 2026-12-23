@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <link rel="icon" type="image/svg+xml" href="/logos/app-logo.svg" />
+    <title>AgentHub</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: #f7f8fa;
+        color: #0b0f19;
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      @media (prefers-color-scheme: dark) {
+        html, body {
+          background: #090b10;
+          color: #f3f4f6;
+        }
+      }
+      .maam-boot-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        box-sizing: border-box;
+        text-align: center;
+      }
+      .maam-boot-spinner {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        border: 2.5px solid rgba(79, 70, 229, 0.2);
+        border-top-color: #4f46e5;
+        animation: maamSpin 0.75s linear infinite;
+      }
+      @keyframes maamSpin {
+        to { transform: rotate(360deg); }
+      }
+      .maam-boot-err {
+        max-width: 480px;
+        width: 100%;
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.28);
+        border-radius: 16px;
+        padding: 18px;
+        text-align: left;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .maam-boot-btn {
+        margin-top: 12px;
+        padding: 9px 18px;
+        border: none;
+        border-radius: 10px;
+        background: #4f46e5;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="maam-boot-shell" class="maam-boot-shell">
+        <div class="maam-boot-spinner" aria-hidden="true"></div>
+        <div style="font-size:13px;font-weight:500;opacity:0.72;letter-spacing:-0.01em;">Loading AgentHub…</div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        window.__maamAppMounted = false;
+        var bootErrors = [];
+        function showFallback(reason) {
+          if (window.__maamAppMounted) return;
+          var shell = document.getElementById("maam-boot-shell");
+          if (!shell) return;
+          var ua = (navigator && navigator.userAgent) ? navigator.userAgent : "";
+          var msg = [reason || "Initial render timed out", bootErrors.join("\n"), ua ? ("UA: " + ua) : ""]
+            .filter(Boolean)
+            .join("\n\n");
+          shell.innerHTML = "";
+          var box = document.createElement("div");
+          box.className = "maam-boot-err";
+          var title = document.createElement("div");
+          title.style.fontWeight = "700";
+          title.style.marginBottom = "8px";
+          title.textContent = "Unable to Render Page";
+          var pre = document.createElement("pre");
+          pre.style.margin = "0";
+          pre.style.whiteSpace = "pre-wrap";
+          pre.style.wordBreak = "break-word";
+          pre.style.fontSize = "11.5px";
+          pre.textContent = msg;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "maam-boot-btn";
+          btn.textContent = "Reload";
+          btn.onclick = function () { location.reload(); };
+          box.appendChild(title);
+          box.appendChild(pre);
+          box.appendChild(btn);
+          shell.appendChild(box);
+        }
+        window.addEventListener("error", function (ev) {
+          if (window.__maamAppMounted) return;
+          var text = (ev && ev.message) ? ev.message : "Script error";
+          bootErrors.push(text);
+          showFallback("Startup script error");
+        });
+        window.addEventListener("unhandledrejection", function (ev) {
+          if (window.__maamAppMounted) return;
+          var r = ev && ev.reason;
+          bootErrors.push(r && r.message ? r.message : String(r || "Promise rejected"));
+        });
+        window.setTimeout(function () {
+          showFallback("Startup exceeded 12 seconds. System WebView may be suspended by battery saver or outdated.");
+        }, 12000);
+      })();
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

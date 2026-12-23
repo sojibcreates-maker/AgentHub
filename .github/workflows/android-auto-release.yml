@@ -1,0 +1,229 @@
+name: Auto Build & Release Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "scripts/sync-android-resources.mjs"
+      - ".github/workflows/android-auto-release.yml"
+      - "src-tauri/src/**"
+      - "src-tauri/plugins/**"
+      - "src-tauri/icons/**"
+      - "src-tauri/tauri.conf.json"
+      - "src-tauri/Cargo.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-auto-release
+  cancel-in-progress: false
+
+env:
+  ANDROID_BUILD_TOOLS: "35.0.0"
+  ANDROID_NDK_VERSION: "28.2.13676358"
+
+jobs:
+  build-android-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+
+      - name: Install Android SDK & NDK
+        run: |
+          ANDROID_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          yes | "$ANDROID_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$ANDROID_DIR/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" \
+            "build-tools;${ANDROID_BUILD_TOOLS}" \
+            "ndk;${ANDROID_NDK_VERSION}"
+          echo "ANDROID_HOME=$ANDROID_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_DIR" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_DIR/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ./src-tauri -> target
+
+      - name: Compute release version
+        id: ver
+        run: |
+          base=$(node -p "require('./package.json').version")
+          major_minor=$(echo "$base" | cut -d. -f1-2)
+          base_patch=$(echo "$base" | cut -d. -f3)
+          next_patch=$((base_patch + GITHUB_RUN_NUMBER))
+          version="${major_minor}.${next_patch}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp version into app configs
+        run: |
+          v="${{ steps.ver.outputs.version }}"
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json','utf8'));
+            pkg.version = '$v';
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+            const tc = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json','utf8'));
+            tc.version = '$v';
+            fs.writeFileSync('src-tauri/tauri.conf.json', JSON.stringify(tc, null, 2) + '\n');
+          "
+          sed -i "s/^version = \".*\"/version = \"$v\"/" src-tauri/Cargo.toml
+
+      - name: Install npm dependencies and initialize Android project
+        run: |
+          npm ci --ignore-scripts
+          npm run tauri -- android init --ci --skip-targets-install
+          node scripts/sync-android-resources.mjs
+
+      - name: Configure Android manifest name and SDK levels
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          res_dir = pathlib.Path("src-tauri/gen/android/app/src/main/res")
+          en_strings = res_dir / "values" / "strings.xml"
+          txt = en_strings.read_text(encoding="utf-8")
+          for key in ("app_name", "main_activity_title"):
+              txt = re.sub(
+                  rf'(<string name="{key}">)[^<]*(</string>)',
+                  r'\1AgentHub\2',
+                  txt,
+              )
+          en_strings.write_text(txt, encoding="utf-8")
+
+          gradle = pathlib.Path("src-tauri/gen/android/app/build.gradle.kts")
+          gtxt = gradle.read_text(encoding="utf-8")
+          gtxt = re.sub(r"\bcompileSdk\s*=\s*\d+", "compileSdk = 36", gtxt)
+          gtxt = re.sub(r"\btargetSdk\s*=\s*\d+", "targetSdk = 36", gtxt)
+          if "useLegacyPackaging" in gtxt:
+              gtxt = re.sub(r"useLegacyPackaging\s*=\s*true", "useLegacyPackaging = false", gtxt)
+          else:
+              gtxt = gtxt.replace(
+                  "    compileOptions {",
+                  "    packaging {\n        jniLibs {\n            useLegacyPackaging = false\n        }\n    }\n    compileOptions {",
+                  1,
+              )
+          gradle.write_text(gtxt, encoding="utf-8")
+          PY
+
+      - name: Build Android Release APK
+        run: |
+          ok=0
+          for attempt in 1 2 3; do
+            if npm run tauri -- android build --apk --target aarch64 --ci; then
+              ok=1
+              break
+            fi
+            echo "Android build attempt $attempt failed, retrying..." >&2
+            sleep 15
+          done
+          test "$ok" -eq 1
+
+      - name: Align and Sign APK
+        id: apk
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          umask 077
+          unsigned=$(find src-tauri/gen/android/app/build/outputs/apk -path '*/release/*-unsigned.apk' | head -n 1)
+          : "${unsigned:?Missing unsigned release APK}"
+          out_dir="${RUNNER_TEMP}/release_out"
+          mkdir -p "$out_dir"
+          aligned="$out_dir/aligned.apk"
+          final="$out_dir/AgentHub-v${{ steps.ver.outputs.version }}-android-release.apk"
+
+          "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}/zipalign" -P 16 -f 4 "$unsigned" "$aligned"
+
+          ks="${RUNNER_TEMP}/release.keystore"
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ks"
+            ks_pass="$ANDROID_KEYSTORE_PASSWORD"
+            ks_alias="$ANDROID_KEY_ALIAS"
+            key_pass="$ANDROID_KEY_PASSWORD"
+          else
+            ks_pass="android"
+            ks_alias="androiddebugkey"
+            key_pass="android"
+            keytool -genkeypair -v -keystore "$ks" -alias "$ks_alias" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$ks_pass" -keypass "$key_pass" -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}/apksigner" sign \
+            --ks "$ks" --ks-key-alias "$ks_alias" \
+            --ks-pass "pass:$ks_pass" --key-pass "pass:$key_pass" \
+            --v1-signing-enabled true \
+            --out "$final" "$aligned"
+          "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}/apksigner" verify --verbose "$final"
+
+          sha=$(sha256sum "$final" | awk '{print $1}')
+          sz=$(stat -c%s "$final")
+          tag="${{ steps.ver.outputs.tag }}"
+          pub_date=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          notes=$(git log -n 8 --pretty=format:"- %s" || echo "Release $tag")
+
+          jq -n \
+            --arg version "${{ steps.ver.outputs.version }}" \
+            --arg notes "$notes" \
+            --arg pub_date "$pub_date" \
+            --arg release_page_url "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}" \
+            --arg apk_url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/AgentHub-v${{ steps.ver.outputs.version }}-android-release.apk" \
+            --arg apk_sha "$sha" \
+            --arg filename "AgentHub-v${{ steps.ver.outputs.version }}-android-release.apk" \
+            --argjson apk_size "$sz" \
+            '{
+              version: $version,
+              notes: $notes,
+              pub_date: $pub_date,
+              release_page_url: $release_page_url,
+              platforms: {
+                android: {
+                  url: $apk_url,
+                  sha256: $apk_sha,
+                  filename: $filename,
+                  size: $apk_size
+                }
+              }
+            }' > "$out_dir/latest.json"
+
+          echo "final=$final" >> "$GITHUB_OUTPUT"
+          echo "manifest=$out_dir/latest.json" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$notes" > "$out_dir/notes.txt"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.ver.outputs.tag }}"
+          gh release create "$tag" \
+            "${{ steps.apk.outputs.final }}" \
+            "${{ steps.apk.outputs.manifest }}" \
+            --title "AgentHub $tag" \
+            --notes-file "${RUNNER_TEMP}/release_out/notes.txt"

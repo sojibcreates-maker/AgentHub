@@ -1,0 +1,26 @@
+name = "diehao-sync-server"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Optional custom domain binding (recommended):
+# routes = [
+#   { pattern = "sync.example.com", custom_domain = true }
+# ]
+
+[vars]
+# Registration mode:
+# - first_only: Disable public registration after first admin user
+# - true: Open registration (optionally guarded by INVITE_CODE)
+# - false: Registration disabled
+ALLOW_REGISTER = "first_only"
+MAX_SNAPSHOT_BYTES = "16777216"
+MAX_BLOB_BYTES = "20971520"
+# Tip: set invite code via `npx wrangler secret put INVITE_CODE` when ALLOW_REGISTER = "true"
+
+[[durable_objects.bindings]]
+name = "SYNC_HUB"
+class_name = "SyncHubDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SyncHubDO"]

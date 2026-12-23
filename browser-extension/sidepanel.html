@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgentHub</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span id="status-pill" class="status-pill is-disconnected">AgentHub</span>
+          <span id="engine-badge" class="engine-badge hidden">CDP</span>
+          <span id="version-badge" class="version-badge"></span>
+        </div>
+        <div class="topbar-right">
+          <button id="refresh-btn" class="icon-btn" type="button" title="AgentHub">↻</button>
+          <button id="lang-btn" class="icon-btn" type="button" title="Switch Language">EN</button>
+          <button id="settings-toggle-btn" class="icon-btn" type="button" title="AgentHub">⚙</button>
+        </div>
+      </header>
+
+      <div id="update-banner" class="update-banner hidden"></div>
+
+      <section id="settings-drawer" class="settings-drawer hidden">
+        <div class="drawer-row">
+          <label for="cfg-port" id="lbl-port">AgentHub</label>
+          <input id="cfg-port" type="number" min="1024" max="65535" value="17865" />
+        </div>
+        <div class="drawer-row">
+          <label for="cfg-token" id="lbl-token">AgentHub</label>
+          <input id="cfg-token" type="password" placeholder="AgentHub" autocomplete="off" />
+        </div>
+        <div class="drawer-actions">
+          <button id="cfg-save-btn" class="btn primary" type="button">AgentHub</button>
+        </div>
+        <div id="cfg-hint" class="drawer-hint">AgentHub「AgentHub → Chrome AgentHub」AgentHub。</div>
+      </section>
+
+      <section class="controls">
+        <div class="control-row">
+          <select id="account-select" class="account-select">
+            <option value="">AgentHub...</option>
+          </select>
+        </div>
+        <div class="control-row mode-row">
+          <div class="mode-tabs" role="tablist">
+            <button id="mode-chat-btn" class="mode-tab active" type="button">AgentHub</button>
+            <button id="mode-agent-btn" class="mode-tab" type="button">AgentHub</button>
+          </div>
+          <div class="toggles">
+            <label class="toggle-chip" id="wrap-include-page">
+              <input id="opt-include-page" type="checkbox" checked />
+              <span id="lbl-include-page">AgentHub</span>
+            </label>
+            <label class="toggle-chip" id="wrap-include-shot" title="AgentHub">
+              <input id="opt-include-shot" type="checkbox" />
+              <span id="lbl-include-shot">AgentHub</span>
+            </label>
+            <button id="clip-note-btn" class="icon-btn clip-note-btn" type="button" title="AgentHub">AgentHub</button>
+          </div>
+        </div>
+        <div id="clip-drawer" class="clip-drawer hidden">
+          <input id="clip-title-input" class="clip-input" type="text" placeholder="AgentHub（AgentHub）" />
+          <div class="clip-row">
+            <select id="clip-mode-select" class="clip-select">
+              <option value="create">AgentHub</option>
+              <option value="append">AgentHub</option>
+            </select>
+            <select id="clip-scope-select" class="clip-select">
+              <option value="auto">AgentHub（AgentHub）</option>
+              <option value="page">AgentHub</option>
+            </select>
+          </div>
+          <select id="clip-target-note-select" class="clip-select hidden"></select>
+          <div class="clip-actions">
+            <span id="clip-status" class="clip-status"></span>
+            <button id="clip-close-btn" class="btn ghost mini" type="button">AgentHub</button>
+            <button id="clip-save-btn" class="btn primary mini" type="button">AgentHub</button>
+          </div>
+        </div>
+      </section>
+
+      <main id="feed" class="feed">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-title" id="empty-title">AgentHub AI AgentHub</div>
+          <div class="empty-desc" id="empty-desc">AgentHub Muse、Hark、Cue、ChatGPT Dot、AgentHub API/CLI，AgentHub。</div>
+        </div>
+      </main>
+
+      <div id="action-banner" class="action-banner hidden"></div>
+
+      <footer class="composer">
+        <textarea
+          id="prompt-input"
+          class="prompt-input"
+          rows="2"
+          placeholder="AgentHub（Enter AgentHub，Shift+Enter AgentHub）"
+        ></textarea>
+        <div class="composer-actions">
+          <button id="clear-btn" class="btn ghost" type="button">AgentHub</button>
+          <button id="takeover-btn" class="btn warn hidden" type="button">AgentHub</button>
+          <button id="stop-btn" class="btn danger hidden" type="button">AgentHub</button>
+          <button id="send-btn" class="btn primary" type="button">AgentHub</button>
+        </div>
+      </footer>
+    </div>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="agenthub_indigo">#FF4F46E5</color>
+    <color name="agenthub_cyan">#FF22D3EE</color>
+    <color name="agenthub_bg_dark">#FF080A0F</color>
+    <color name="agenthub_bg_light">#FFF6F7FB</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

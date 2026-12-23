@@ -1,0 +1,1146 @@
+/* ==========================================================================
+   AgentHub — Modern Minimal Premium Mobile Design System
+   Obsidian Dark & Alabaster Light · Precision Typography · 60fps Android GPU
+   ========================================================================== */
+
+:root {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.mobile-shell.wx-mobile {
+  --mob-bg: #f6f7fb;
+  --mob-surface: #ffffff;
+  --mob-surface-2: #f1f3f9;
+  --mob-surface-glass: rgba(255, 255, 255, 0.86);
+  --mob-border: rgba(15, 23, 42, 0.065);
+  --mob-border-strong: rgba(15, 23, 42, 0.12);
+  --mob-text: #0b0f19;
+  --mob-text-sub: #5b6476;
+  --mob-text-muted: #8b94a5;
+  --mob-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
+  --mob-shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --mob-accent: var(--primary, #4f46e5);
+  --mob-accent-soft: color-mix(in srgb, var(--mob-accent) 12%, transparent);
+  --mob-ok: #10b981;
+  --mob-warn: #f59e0b;
+  --mob-err: #ef4444;
+
+  font-family: var(--font-sans);
+  background: var(--mob-bg);
+  color: var(--mob-text);
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme="dark"] .mobile-shell.wx-mobile {
+  --mob-bg: #080a0f;
+  --mob-surface: #11151e;
+  --mob-surface-2: #171c28;
+  --mob-surface-glass: rgba(17, 21, 30, 0.88);
+  --mob-border: rgba(255, 255, 255, 0.075);
+  --mob-border-strong: rgba(255, 255, 255, 0.14);
+  --mob-text: #f3f4f6;
+  --mob-text-sub: #94a3b8;
+  --mob-text-muted: #64748b;
+  --mob-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --mob-shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+  background: var(--mob-bg);
+}
+
+/* Subtle ambient glow instead of heavy multi-blur blobs on Android */
+.wx-mobile .lg-blobs-mobile .lg-blob-1 {
+  opacity: 0.22;
+  background: radial-gradient(circle, color-mix(in srgb, var(--mob-accent) 36%, transparent) 0%, transparent 70%);
+}
+.wx-mobile .lg-blobs-mobile .lg-blob-2 {
+  opacity: 0.16;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.28) 0%, transparent 70%);
+}
+.wx-mobile .lg-blobs-mobile .lg-blob-3 {
+  display: none;
+}
+
+/* ==========================================================================
+   Header
+   ========================================================================== */
+
+.wx-mobile .wx-mob-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 8px;
+  min-height: 52px;
+  background: transparent;
+  border: none;
+  gap: 10px;
+}
+
+.mob-brand-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mob-brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.mob-brand-mark svg,
+.mob-brand-logo-svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+.wx-mobile .mobile-im-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--mob-text);
+  line-height: 1.15;
+}
+
+.mob-header-subtitle {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mob-text-muted);
+  letter-spacing: -0.01em;
+}
+
+.wx-mobile .mobile-im-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.wx-mobile .mobile-plus-btn,
+.wx-mobile .mobile-sort-btn,
+.wx-mobile .mob-hdr-pill-btn {
+  height: 34px;
+  border-radius: 999px;
+  background: var(--mob-surface);
+  border: 1px solid var(--mob-border);
+  box-shadow: var(--mob-shadow-sm);
+  color: var(--mob-text-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.wx-mobile .mobile-plus-btn,
+.wx-mobile .mob-hdr-icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--mob-surface);
+  border: 1px solid var(--mob-border);
+  box-shadow: var(--mob-shadow-sm);
+  color: var(--mob-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.wx-mobile .mobile-plus-btn {
+  background: var(--mob-accent);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--mob-accent) 28%, transparent);
+}
+
+.wx-mobile .mobile-plus-btn:active,
+.wx-mobile .mob-hdr-icon-btn:active,
+.wx-mobile .mobile-sort-btn:active {
+  transform: scale(0.94);
+}
+
+.wx-mobile .mobile-sort-btn {
+  padding: 0 11px;
+}
+
+.wx-mobile .mobile-sort-btn.active {
+  background: var(--mob-accent-soft);
+  border-color: color-mix(in srgb, var(--mob-accent) 30%, transparent);
+  color: var(--mob-accent);
+}
+
+/* ==========================================================================
+   Search Bar & Platform Filter Pills
+   ========================================================================== */
+
+.wx-mobile .wx-mob-search-bar {
+  margin: 2px 16px 10px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 13px;
+  background: var(--mob-surface);
+  border: 1px solid var(--mob-border);
+  box-shadow: var(--mob-shadow-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wx-mobile .mobile-search-input {
+  font-size: 13.5px;
+  color: var(--mob-text);
+}
+
+.wx-mobile .mobile-search-input::placeholder {
+  color: var(--mob-text-muted);
+}
+
+.wx-chat-filter-bar.is-mobile {
+  margin: 0 16px 10px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--mob-surface-2);
+  border: 1px solid var(--mob-border);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  gap: 4px;
+}
+
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-pill {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mob-text-sub);
+}
+
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active,
+.wx-chat-filter-bar.is-mobile[data-lg-lens-axis] > .wx-chat-filter-pill.active {
+  background: var(--mob-surface) !important;
+  color: var(--mob-accent);
+  box-shadow: var(--mob-shadow-sm);
+}
+
+/* ==========================================================================
+   Favorites Quick-Launch Rail (New Feature)
+   ========================================================================== */
+
+.mob-favorites-rail {
+  margin: 0 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mob-rail-label {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mob-text-muted);
+  padding: 0 2px;
+}
+
+.mob-favorites-track {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 1px 4px;
+}
+
+.mob-favorites-track::-webkit-scrollbar {
+  display: none;
+}
+
+.mob-fav-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 7px;
+  border-radius: 999px;
+  background: var(--mob-surface);
+  border: 1px solid var(--mob-border);
+  box-shadow: var(--mob-shadow-sm);
+  color: var(--mob-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 170px;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.mob-fav-chip:active {
+  transform: scale(0.96);
+}
+
+.mob-fav-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--mob-accent-soft);
+  color: var(--mob-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.mob-fav-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mob-fav-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mob-fav-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--mob-ok);
+  flex-shrink: 0;
+}
+
+.mob-fav-dot.warn {
+  background: var(--mob-warn);
+}
+
+.mob-fav-dot.err {
+  background: var(--mob-err);
+}
+
+/* ==========================================================================
+   Chats List Cards
+   ========================================================================== */
+
+.wx-mobile .mobile-im-scroll {
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+.wx-mobile .wx-mob-chat-list {
+  padding: 0 16px;
+  gap: 8px;
+}
+
+.wx-mobile .wx-mob-chat-row {
+  border-radius: 16px;
+  background: var(--mob-surface);
+  border: 1px solid var(--mob-border);
+  box-shadow: var(--mob-shadow-sm);
+  padding: 12px 12px 12px 13px;
+  gap: 11px;
+  content-visibility: auto;
+  contain-intrinsic-size: 74px;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.wx-mobile .wx-mob-chat-row:active {
+  transform: scale(0.985);
+}
+
+.wx-mobile .wx-mob-chat-row.pinned {
+  background: var(--mob-surface);
+  border-color: color-mix(in srgb, var(--mob-accent) 26%, var(--mob-border));
+}
+
+.wx-mobile .wx-mob-chat-row.active {
+  background: var(--mob-accent-soft);
+  border-color: color-mix(in srgb, var(--mob-accent) 40%, transparent);
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-name {
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--mob-text);
+}
+
+.wx-mobile .wx-mob-chat-row .wx-brand-tag,
+.wx-mobile .wx-chat-top .wx-brand-tag,
+.wx-mobile .wx-contact-name-row .wx-brand-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+  letter-spacing: 0.01em;
+  max-width: 148px;
+}
+
+.wx-mobile .wx-presence-dot.limited {
+  width: auto;
+  min-width: 16px;
+  height: 14px;
+  line-height: 14px;
+  padding: 0 4px;
+  font-size: 8.5px;
+  border-radius: 999px;
+  top: -4px;
+  right: -6px;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-preview {
+  font-size: 12.5px;
+  color: var(--mob-text-sub);
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-time {
+  font-size: 11px;
+  color: var(--mob-text-muted);
+}
+
+/* ==========================================================================
+   Accounts Tab: Health Hero Card & Modern Account Cards
+   ========================================================================== */
+
+.mob-health-hero {
+  margin: 2px 16px 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--mob-surface);
+  border: 1px solid var(--mob-border);
+  box-shadow: var(--mob-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mob-health-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mob-health-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--mob-text);
+  letter-spacing: -0.01em;
+}
+
+.mob-health-sub {
+  font-size: 11.5px;
+  color: var(--mob-text-muted);
+  margin-top: 1px;
+}
+
+.mob-health-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mob-chip-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--mob-border);
+  background: var(--mob-surface-2);
+  color: var(--mob-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.mob-chip-btn.primary {
+  background: var(--mob-accent);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.mob-chip-btn:active {
+  transform: scale(0.95);
+}
+
+.mob-health-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mob-health-kpi {
+  padding: 9px 8px;
+  border-radius: 12px;
+  background: var(--mob-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mob-health-kpi-val {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--mob-text);
+  line-height: 1.15;
+}
+
+.mob-health-kpi-val.ok {
+  color: var(--mob-ok);
+}
+
+.mob-health-kpi-val.warn {
+  color: var(--mob-warn);
+}
+
+.mob-health-kpi-val.err {
+  color: var(--mob-err);
+}
+
+.mob-health-kpi-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--mob-text-muted);
+}
+
+.wx-mobile .qq-group-list {
+  padding: 0 16px 24px;
+  gap: 12px;
+}
+
+.wx-mobile .qq-section {
+  border-radius: 18px;
+  border: 1px solid var(--mob-border);
+  background: var(--mob-surface);
+  box-shadow: var(--mob-shadow-sm);
+  overflow: hidden;
+}
+
+.wx-mobile .qq-section-head {
+  padding: 12px 12px 12px 14px;
+  background: transparent;
+  border-bottom: 1px solid var(--mob-border);
+}
+
+.wx-mobile .qq-section-title {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--mob-text);
+}
+
+.wx-mobile .qq-section-count {
+  background: var(--mob-surface-2);
+  color: var(--mob-text-sub);
+  font-size: 11px;
+  font-weight: 650;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.mob-smart-pick-pill {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--mob-accent) 28%, transparent);
+  background: var(--mob-accent-soft);
+  color: var(--mob-accent);
+  font-size: 11px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mob-smart-pick-pill:active {
+  transform: scale(0.94);
+}
+
+.wx-mobile .account-row {
+  padding: 12px 14px;
+  background: transparent;
+  border-bottom: 1px solid var(--mob-border);
+  content-visibility: auto;
+  contain-intrinsic-size: 68px;
+}
+
+.wx-mobile .account-row:last-child {
+  border-bottom: none;
+}
+
+.wx-mobile .account-row.active {
+  background: var(--mob-accent-soft);
+}
+
+.wx-mobile .account-row .avatar {
+  border-radius: 12px;
+}
+
+.wx-mobile .mini-quota-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--mob-surface-2);
+  overflow: hidden;
+}
+
+.wx-mobile .mini-quota-fill {
+  background: linear-gradient(90deg, var(--mob-accent), #0ea5e9);
+  border-radius: 999px;
+}
+
+.wx-mobile .mini-quota-fill.low {
+  background: linear-gradient(90deg, #f59e0b, #fb923c);
+}
+
+.wx-mobile .mini-quota-fill.empty {
+  background: var(--mob-err);
+}
+
+/* ==========================================================================
+   Studio Hub (New Dedicated Tab)
+   ========================================================================== */
+
+.mob-studio-scroll {
+  padding: 4px 16px calc(92px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mob-studio-hero {
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--mob-accent) 14%, var(--mob-surface)),
+    color-mix(in srgb, #0ea5e9 10%, var(--mob-surface))
+  );
+  border: 1px solid color-mix(in srgb, var(--mob-accent) 24%, var(--mob-border));
+  box-shadow: var(--mob-shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mob-studio-hero-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--mob-text);
+}
+
+.mob-studio-hero-sub {
+  font-size: 12px;
+  color: var(--mob-text-sub);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+
+.mob-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mob-bento-card {
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--mob-surface);
+  border: 1px solid var(--mob-border);
+  box-shadow: var(--mob-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.mob-bento-card:active {
+  transform: scale(0.97);
+}
+
+.mob-bento-card.is-wide {
+  grid-column: span 2;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mob-bento-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--mob-accent-soft);
+  color: var(--mob-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mob-bento-icon.emerald {
+  background: rgba(16, 185, 129, 0.13);
+  color: #10b981;
+}
+
+.mob-bento-icon.amber {
+  background: rgba(245, 158, 11, 0.13);
+  color: #f59e0b;
+}
+
+.mob-bento-icon.sky {
+  background: rgba(14, 165, 233, 0.13);
+  color: #0ea5e9;
+}
+
+.mob-bento-icon.rose {
+  background: rgba(244, 63, 94, 0.13);
+  color: #f43f5e;
+}
+
+.mob-bento-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.mob-bento-title {
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--mob-text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mob-bento-sub {
+  font-size: 11.5px;
+  color: var(--mob-text-sub);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.mob-bento-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--mob-surface-2);
+  color: var(--mob-text-sub);
+}
+
+.mob-bento-badge.alert {
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--mob-err);
+}
+
+.mob-starter-banner {
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--mob-surface);
+  border: 1px dashed color-mix(in srgb, var(--mob-accent) 35%, var(--mob-border));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mob-starter-text {
+  font-size: 12px;
+  color: var(--mob-text-sub);
+  line-height: 1.4;
+}
+
+.mob-starter-text strong {
+  color: var(--mob-text);
+  display: block;
+  font-size: 13px;
+  margin-bottom: 1px;
+}
+
+/* ==========================================================================
+   Settings Tab (Clean Minimal)
+   ========================================================================== */
+
+.wx-mobile .me-scroll-content {
+  padding: 4px 16px 24px;
+  gap: 12px;
+}
+
+.wx-mobile .me-profile-card,
+.wx-mobile .me-section {
+  border-radius: 18px;
+  border: 1px solid var(--mob-border);
+  background: var(--mob-surface);
+  box-shadow: var(--mob-shadow-sm);
+}
+
+.wx-mobile .me-profile-card {
+  padding: 14px 16px;
+}
+
+.wx-mobile .me-section-title {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mob-text-muted);
+  padding: 4px 4px 0;
+}
+
+.wx-mobile .me-cell {
+  padding: 13px 14px;
+}
+
+.wx-mobile .me-cell-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mob-text);
+}
+
+.wx-mobile .me-cell-sub {
+  font-size: 11.5px;
+  color: var(--mob-text-sub);
+}
+
+.mob-quick-prefs-card {
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--mob-border);
+  background: var(--mob-surface);
+  box-shadow: var(--mob-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mob-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mob-pref-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mob-text);
+}
+
+.mob-seg-control {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--mob-surface-2);
+  gap: 2px;
+}
+
+.mob-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--mob-text-sub);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.mob-seg-btn.active {
+  background: var(--mob-surface);
+  color: var(--mob-accent);
+  box-shadow: var(--mob-shadow-sm);
+}
+
+/* ==========================================================================
+   Floating Pill Bottom Navigation (4 Tabs)
+   ========================================================================== */
+
+.wx-mobile .mobile-bottom-nav {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  margin: 0;
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--mob-surface-glass);
+  border: 1px solid var(--mob-border-strong);
+  box-shadow: var(--mob-shadow-md);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+:root[data-platform="android"] .wx-mobile .mobile-bottom-nav {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--mob-surface);
+}
+
+.wx-mobile .mobile-bottom-nav .lg-lens,
+.wx-mobile .mobile-bottom-nav .lg-lens-tail {
+  border-radius: 16px;
+  background: var(--mob-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--mob-accent) 20%, transparent);
+  box-shadow: none;
+}
+
+.wx-mobile .mobile-nav-item {
+  border-radius: 16px;
+  padding: 7px 4px 6px;
+  gap: 3px;
+  color: var(--mob-text-sub);
+  transition: color 0.15s ease;
+}
+
+.wx-mobile .mobile-nav-item.active {
+  color: var(--mob-accent);
+}
+
+.wx-mobile .mobile-nav-label {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* ==========================================================================
+   Chat Stage, Markdown Code Blocks & Message Metrics
+   ========================================================================== */
+
+.wx-mobile .wx-mob-chat-header,
+.wx-mobile .wx-mob-group-header {
+  background: var(--mob-surface);
+  border-bottom: 1px solid var(--mob-border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.wx-mobile .group-msg.assistant .group-bubble {
+  background: var(--mob-surface);
+  border: 1px solid var(--mob-border);
+  box-shadow: var(--mob-shadow-sm);
+  border-radius: 18px;
+}
+
+.wx-mobile .group-msg.user .group-bubble {
+  background: linear-gradient(135deg, var(--mob-accent), color-mix(in srgb, var(--mob-accent) 80%, #2563eb));
+  border: none;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--mob-accent) 26%, transparent);
+  border-radius: 18px;
+}
+
+.wx-mobile .group-composer {
+  margin: 0 12px max(env(safe-area-inset-bottom, 0px), 12px);
+  padding: 8px 10px;
+  border-radius: 22px;
+  background: var(--mob-surface);
+  border: 1px solid var(--mob-border-strong);
+  box-shadow: var(--mob-shadow-md);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.md-code-block {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--mob-border, rgba(15, 23, 42, 0.08));
+  margin: 8px 0;
+}
+
+.md-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.md-copy-code-btn {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.msg-metrics-pill {
+  font-size: 10.5px;
+  color: var(--mob-text-muted);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-pill-muted {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mob-surface-2, #f1f5f9);
+  color: var(--mob-text-sub, #64748b);
+}
+
+/* Built-In Privacy Browser Launcher Card */
+.mob-browser-card {
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(99, 102, 241, 0.24);
+  background: linear-gradient(155deg, rgba(79, 70, 229, 0.08), rgba(6, 182, 212, 0.05) 70%, var(--mob-surface));
+  box-shadow: var(--mob-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mob-browser-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mob-browser-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mob-browser-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #4f46e5, #06b6d4);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.mob-browser-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mob-text);
+  line-height: 1.2;
+}
+
+.mob-browser-sub {
+  font-size: 11px;
+  color: var(--mob-text-sub);
+}
+
+.mob-browser-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  white-space: nowrap;
+}
+
+.dark-theme .mob-browser-pill {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+}
+
+.mob-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mob-browser-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--mob-border-strong);
+  background: var(--mob-surface);
+  color: var(--mob-text);
+  font-size: 13px;
+}
+
+.mob-browser-input::placeholder {
+  color: var(--mob-text-muted);
+}
+
+.mob-browser-go {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #4f46e5, #6366f1);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mob-browser-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.mob-browser-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.mob-browser-chip {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--mob-border);
+  background: var(--mob-surface);
+  color: var(--mob-text-sub);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mob-browser-chip:active {
+  transform: scale(0.96);
+}
+

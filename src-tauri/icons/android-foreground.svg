@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="af2-hex" x1="150" y1="120" x2="362" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="52%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="af2-prism" x1="205" y1="168" x2="307" y2="338" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+  </defs>
+  <!-- Scaled cleanly inside Android 66% adaptive icon safe zone -->
+  <polygon points="256,126 368,191 368,321 256,386 144,321 144,191" fill="#0B1024" fill-opacity="0.72" stroke="url(#af2-hex)" stroke-width="16" stroke-linejoin="round"/>
+  <circle cx="256" cy="126" r="18" fill="#22D3EE" stroke="#0B1024" stroke-width="5"/>
+  <circle cx="368" cy="321" r="18" fill="#A855F7" stroke="#0B1024" stroke-width="5"/>
+  <circle cx="144" cy="321" r="18" fill="#6366F1" stroke="#0B1024" stroke-width="5"/>
+  <path d="M 256 176 L 323 316 L 289 316 L 276 286 L 236 286 L 223 316 L 189 316 Z" fill="url(#af2-prism)"/>
+  <polygon points="256,220 269,261 243,261" fill="#171447"/>
+  <circle cx="256" cy="248" r="8.5" fill="#22D3EE"/>
+</svg>
