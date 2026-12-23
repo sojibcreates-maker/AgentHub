@@ -218,7 +218,7 @@ export function renderDeveloperModalHtml(appVersion: string, modalOverlayCls: st
         <div class="dev-sec-label">Find Me Here</div>
         <div class="dev-tiles-grid">
           <button class="dev-tile-btn" data-dev-open-url="${escAttr(d.facebookUrl)}" type="button">
-            <span class="mob-ic-sq" style="background:#1877F2">
+            <span class="mob-ic-sq fb">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.4V14h2.7v8h3.4z"/></svg>
             </span>
             <div><b>Facebook</b><small>${escAttr(d.facebookHandle)}</small></div>

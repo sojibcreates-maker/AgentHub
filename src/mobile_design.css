@@ -2695,11 +2695,12 @@
    ========================================================================== */
 
 .mob-studio-scroll {
-  padding: 0 18px 28px;
+  padding: 0 18px calc(112px + env(safe-area-inset-bottom, 0px));
   gap: 14px;
 }
 
 .mob-studio-hero {
+  display: block;
   margin-top: 6px;
   border-radius: 28px;
   padding: 20px 18px 18px;
@@ -2748,6 +2749,7 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
 }
 
 .mob-studio-hero-title {
@@ -2755,11 +2757,12 @@
   font-weight: 800;
   letter-spacing: -0.5px;
   margin-top: 12px;
+  color: #ffffff;
 }
 
 .mob-studio-hero-sub {
   font-size: 12.5px;
-  opacity: 0.8;
+  color: rgba(255, 255, 255, 0.82);
   margin-top: 6px;
   line-height: 1.5;
 }
@@ -3042,6 +3045,7 @@
 .mob-ic-sq.slate { background: linear-gradient(135deg, #475569, #64748b); }
 .mob-ic-sq.green { background: linear-gradient(135deg, #16a34a, #22c55e); }
 .mob-ic-sq.dark { background: linear-gradient(135deg, #1e293b, #0f172a); }
+.mob-ic-sq.fb { background: #1877f2; }
 
 .me-dev-mini-card {
   position: relative;
@@ -3078,6 +3082,9 @@
    ========================================================================== */
 
 .dev-modal-card {
+  display: block !important;
+  overflow-y: auto !important;
+  max-height: 92dvh !important;
   padding: 0 18px 28px !important;
   gap: 0 !important;
   background: var(--mob-bg) !important;
