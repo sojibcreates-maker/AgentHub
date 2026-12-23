@@ -181,6 +181,14 @@
     "allow-test-mcp-server",
     "allow-pick-local-attachment-files",
     "allow-stop-group-relay",
-    "allow-open-muse-network-url"
+    "allow-open-muse-network-url",
+    "allow-open-inapp-browser",
+    "allow-build-diagnostic-preview",
+    "allow-convert-heic-to-jpeg",
+    "allow-export-diagnostic-bundle",
+    "allow-get-desktop-queue-status",
+    "allow-read-clipboard-image",
+    "allow-record-client-diagnostic-log",
+    "allow-submit-diagnostic-report"
   ]
 }

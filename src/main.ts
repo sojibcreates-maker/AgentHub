@@ -53,15 +53,25 @@ if (typeof window !== "undefined") {
 import "./styles.css";
 import "./mobile_design.css";
 import {
+  DEVELOPER_PROFILE,
   ICON_BROADCAST,
   ICON_CMD_SPARK,
   ICON_NAV_ACCOUNTS,
   ICON_NAV_CHATS,
   ICON_NAV_SETTINGS,
   ICON_NAV_STUDIO,
+  SLIDESHOW_SLIDES,
   STARTER_PROMPT_PACK,
+  buildEnhancedPrompt,
   computeMobileAccountHealth,
   formatMessageMetrics,
+  getRecentBrowserUrls,
+  loadQuickScratchpad,
+  renderAiToolsModalHtml,
+  renderDeveloperModalHtml,
+  renderSlideshowOverlayHtml,
+  saveQuickScratchpad,
+  saveRecentBrowserUrl,
 } from "./mobile_features";
 import {
   attachLiquidLens,
@@ -735,6 +745,15 @@ type ModalMode =
       error?: string;
     }
   | { kind: "update" }
+  | { kind: "developer" }
+  | {
+      kind: "ai-tools";
+      tab: "enhancer" | "scratchpad";
+      draft: string;
+      preset: string;
+      output: string;
+      scratchpad: string;
+    }
   | { kind: "thanks"; loading: boolean; data: SpecialThanksInfo | null; error?: string }
   | {
       kind: "sponsors";
@@ -9675,6 +9694,63 @@ function formatGroupPickerHint(
   return t("Combine web accounts with API and CLI agents ({0}/30 selected).", selectedCount);
 }
 
+const SLIDESHOW_HIDE_KEY = "agenthub_hide_startup_slideshow_v1";
+let slideshowOpen = false;
+let slideshowIndex = 0;
+let slideshowAutoPlay = true;
+let slideshowTimer: number | null = null;
+
+function isSlideshowAutoDisabled(): boolean {
+  try {
+    return localStorage.getItem(SLIDESHOW_HIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setSlideshowAutoDisabled(hide: boolean): void {
+  try {
+    if (hide) {
+      localStorage.setItem(SLIDESHOW_HIDE_KEY, "1");
+    } else {
+      localStorage.removeItem(SLIDESHOW_HIDE_KEY);
+    }
+  } catch {
+  }
+}
+
+function clearSlideshowTimer(): void {
+  if (slideshowTimer !== null) {
+    window.clearTimeout(slideshowTimer);
+    slideshowTimer = null;
+  }
+}
+
+function scheduleSlideshowTick(): void {
+  clearSlideshowTimer();
+  if (!slideshowOpen || !slideshowAutoPlay) return;
+  slideshowTimer = window.setTimeout(() => {
+    if (!slideshowOpen || !slideshowAutoPlay) return;
+    slideshowIndex = (slideshowIndex + 1) % SLIDESHOW_SLIDES.length;
+    rerenderPreservingScroll();
+    scheduleSlideshowTick();
+  }, 4500);
+}
+
+function openSlideshow(startIndex = 0): void {
+  slideshowIndex = Math.max(0, Math.min(SLIDESHOW_SLIDES.length - 1, startIndex));
+  slideshowOpen = true;
+  slideshowAutoPlay = true;
+  rerenderPreservingScroll();
+  scheduleSlideshowTick();
+}
+
+function closeSlideshow(): void {
+  slideshowOpen = false;
+  clearSlideshowTimer();
+  rerenderPreservingScroll();
+}
+
 function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
   const platform = state.platform;
   if (modal.kind === "none") {
@@ -9689,6 +9765,19 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
   }
   if (modal.kind === "update") {
     return renderUpdateModal();
+  }
+  if (modal.kind === "developer") {
+    const appVer = updateState.result?.currentVersion || "1.0.0";
+    return renderDeveloperModalHtml(appVer);
+  }
+  if (modal.kind === "ai-tools") {
+    return renderAiToolsModalHtml(
+      modal.tab,
+      modal.draft,
+      modal.preset,
+      modal.output,
+      modal.scratchpad
+    );
   }
   if (modal.kind === "thanks") {
     const info = modal.data;
@@ -14034,6 +14123,9 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
     }
     const quickCmds: Array<{ label: string; tag: string; action: string }> = [
       { label: "Open Built-In Privacy Browser", tag: "Browser", action: "open-browser" },
+      { label: "AI Prompt Enhancer & Scratchpad", tag: "Toolkit", action: "open-ai-tools" },
+      { label: "Replay Feature Slideshow", tag: "Guide", action: "open-slideshow" },
+      { label: "Developer Profile (Md Sojib Hossain)", tag: "About", action: "open-developer" },
       { label: "Check for App Updates (GitHub)", tag: "Update", action: "check-update" },
       { label: state.cloudAccount?.loggedIn ? "Manage Cloud Account & Devices" : "Sign In / Cloud Sync", tag: "Account", action: "open-account" },
       { label: "Quota & Health Dashboard", tag: "Analytics", action: "open-dashboard" },
@@ -14370,6 +14462,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       </div>
     `;
   }
+  if (modal.kind !== "remove") return "";
   return `
     <div class="${modalOverlayClass()}" role="dialog" aria-modal="true">
       <div class="modal-card">
@@ -15319,6 +15412,12 @@ function renderMobileStudioTab(state: ManagerSnapshot): string {
             <button id="mob-browser-go-btn" class="mob-browser-go" type="button">Open</button>
           </div>
           <div class="mob-browser-chips">
+            ${getRecentBrowserUrls()
+              .map(
+                (item) =>
+                  `<button class="mob-browser-chip" data-browser-launch="${escapeHtml(item.url)}" data-browser-title="${escapeHtml(item.label)}" type="button">★ ${escapeHtml(item.label)}</button>`
+              )
+              .join("")}
             <button class="mob-browser-chip" data-browser-launch="https://www.google.com" data-browser-title="Google" type="button">Google</button>
             <button class="mob-browser-chip" data-browser-launch="https://github.com" data-browser-title="GitHub" type="button">GitHub</button>
             <button class="mob-browser-chip" data-browser-launch="https://chatgpt.com" data-browser-title="ChatGPT" type="button">ChatGPT</button>
@@ -15521,6 +15620,26 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
           </button>
         </div>
 
+        <div class="me-section-title">Developer & Guide</div>
+        <div class="me-section">
+          <button id="open-developer-btn" class="me-cell" type="button">
+            <img src="${escapeHtml(DEVELOPER_PROFILE.avatarPath)}" alt="${escapeHtml(DEVELOPER_PROFILE.name)}" class="me-dev-avatar" draggable="false" />
+            <span class="me-cell-main">
+              <span class="me-cell-label">${escapeHtml(DEVELOPER_PROFILE.name)}</span>
+              <span class="me-cell-sub">${escapeHtml(DEVELOPER_PROFILE.role)} · ${escapeHtml(DEVELOPER_PROFILE.location)}</span>
+            </span>
+            <span class="me-cell-arrow">›</span>
+          </button>
+          <button id="open-slideshow-btn" class="me-cell" type="button">
+            <span class="me-cell-icon">${ICON_CMD_SPARK}</span>
+            <span class="me-cell-main">
+              <span class="me-cell-label">Feature Slideshow</span>
+              <span class="me-cell-sub">Replay the interactive welcome & feature tour</span>
+            </span>
+            <span class="me-cell-arrow">›</span>
+          </button>
+        </div>
+
         <div class="me-section-title">System</div>
         <div class="me-section">
           <button id="settings-btn" class="me-cell" type="button">
@@ -15535,9 +15654,9 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
             <span class="me-cell-icon">${ICON_UPDATE}</span>
             <span class="me-cell-main">
               <span class="me-cell-label">App Updates</span>
-              <span class="me-cell-sub">${hasUpdate ? `New v${escapeHtml(updateState.result!.latestVersion)} available · Tap to install` : `v${escapeHtml(updateState.result?.currentVersion || "0.9.12")} · Syncs from GitHub Releases`}</span>
+              <span class="me-cell-sub">${hasUpdate ? `New v${escapeHtml(updateState.result!.latestVersion)} available · Tap to install` : `v${escapeHtml(updateState.result?.currentVersion || "1.0.0")} · Syncs from GitHub Releases`}</span>
             </span>
-            ${hasUpdate ? `<span class="me-update-badge">Update</span>` : `<span class="badge-pill-muted">v${escapeHtml(updateState.result?.currentVersion || "0.9.12")}</span>`}
+            ${hasUpdate ? `<span class="me-update-badge">Update</span>` : `<span class="badge-pill-muted">v${escapeHtml(updateState.result?.currentVersion || "1.0.0")}</span>`}
             <span class="me-cell-arrow">›</span>
           </button>
           <button id="github-btn" class="me-cell" type="button">
@@ -18966,6 +19085,7 @@ function render(): void {
           ${renderDesktopNoticeToast(snapshot)}
           ${renderDownloadToast()}
           ${renderModal(snapshot, provider)}
+          ${slideshowOpen ? renderSlideshowOverlayHtml(slideshowIndex, slideshowAutoPlay, isSlideshowAutoDisabled(), renderAppLogoSvg("ss-logo-svg")) : ""}
         </div>
       `;
     } else {
@@ -20151,9 +20271,14 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   const launchInAppBrowser = async (rawUrl: string, title?: string) => {
     try {
+      const targetUrl = rawUrl.trim() || "https://www.google.com";
+      const label = title?.trim() || "Built-In Browser";
+      if (targetUrl.startsWith("http://") || targetUrl.startsWith("https://")) {
+        saveRecentBrowserUrl(targetUrl, title);
+      }
       await invoke("open_inapp_browser", {
-        url: rawUrl.trim() || "https://www.google.com",
-        title: title?.trim() || "Built-In Browser",
+        url: targetUrl,
+        title: label,
         proxyUrl: null,
       });
     } catch (err) {
@@ -26674,6 +26799,163 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     }
   });
 
+  document.querySelector("#open-developer-btn")?.addEventListener("click", async () => {
+    if (modal.kind !== "none") return;
+    await setModal({ kind: "developer" });
+  });
+
+  document.querySelectorAll<HTMLElement>("[data-dev-open-url]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const targetUrl = btn.dataset.devOpenUrl;
+      if (!targetUrl) return;
+      await invoke("open_external_url", { url: targetUrl }).catch((err) => {
+        showInlineNotice(String(err));
+      });
+    });
+  });
+
+  document.querySelector("#open-slideshow-btn")?.addEventListener("click", () => {
+    openSlideshow(0);
+  });
+
+  document.querySelector("#open-slideshow-studio-btn")?.addEventListener("click", () => {
+    openSlideshow(0);
+  });
+
+  document.querySelector("#open-ai-tools-btn")?.addEventListener("click", async () => {
+    if (modal.kind !== "none") return;
+    await setModal({
+      kind: "ai-tools",
+      tab: "enhancer",
+      draft: "",
+      preset: "deep",
+      output: "",
+      scratchpad: loadQuickScratchpad(),
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>("[data-tools-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (modal.kind !== "ai-tools") return;
+      const nextTab = btn.dataset.toolsTab === "scratchpad" ? "scratchpad" : "enhancer";
+      modal.tab = nextTab;
+      rerenderPreservingScroll();
+    });
+  });
+
+  document.querySelector<HTMLTextAreaElement>("#mob-enhancer-input")?.addEventListener("input", (ev) => {
+    if (modal.kind !== "ai-tools") return;
+    modal.draft = (ev.currentTarget as HTMLTextAreaElement).value;
+  });
+
+  document.querySelectorAll<HTMLElement>("[data-enhancer-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (modal.kind !== "ai-tools") return;
+      const modeId = btn.dataset.enhancerMode || "deep";
+      modal.preset = modeId;
+      modal.output = buildEnhancedPrompt(modeId, modal.draft);
+      rerenderPreservingScroll();
+    });
+  });
+
+  document.querySelector("#mob-enhancer-generate-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "ai-tools") return;
+    if (!modal.draft.trim()) {
+      showInlineNotice("Enter an idea or text first");
+      return;
+    }
+    modal.output = buildEnhancedPrompt(modal.preset, modal.draft);
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#mob-enhancer-copy-btn")?.addEventListener("click", async (ev) => {
+    if (modal.kind !== "ai-tools" || !modal.output.trim()) return;
+    await copyTextWithFlash(modal.output, ev.currentTarget as HTMLButtonElement);
+    showInlineNotice("Enhanced prompt copied");
+  });
+
+  document.querySelector<HTMLTextAreaElement>("#mob-scratchpad-input")?.addEventListener("input", (ev) => {
+    if (modal.kind !== "ai-tools") return;
+    const val = (ev.currentTarget as HTMLTextAreaElement).value;
+    modal.scratchpad = val;
+    saveQuickScratchpad(val);
+  });
+
+  document.querySelector("#mob-scratchpad-clear-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "ai-tools") return;
+    modal.scratchpad = "";
+    saveQuickScratchpad("");
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#mob-scratchpad-copy-btn")?.addEventListener("click", async (ev) => {
+    if (modal.kind !== "ai-tools" || !modal.scratchpad) return;
+    await copyTextWithFlash(modal.scratchpad, ev.currentTarget as HTMLButtonElement);
+    showInlineNotice("Scratchpad copied");
+  });
+
+  if (slideshowOpen) {
+    document.querySelector("#ss-skip-btn")?.addEventListener("click", () => closeSlideshow());
+    document.querySelector("#ss-finish-btn")?.addEventListener("click", () => closeSlideshow());
+    document.querySelector("#ss-prev-btn")?.addEventListener("click", () => {
+      slideshowAutoPlay = false;
+      clearSlideshowTimer();
+      slideshowIndex = Math.max(0, slideshowIndex - 1);
+      rerenderPreservingScroll();
+    });
+    document.querySelector("#ss-next-btn")?.addEventListener("click", () => {
+      slideshowAutoPlay = false;
+      clearSlideshowTimer();
+      slideshowIndex = Math.min(SLIDESHOW_SLIDES.length - 1, slideshowIndex + 1);
+      rerenderPreservingScroll();
+    });
+    document.querySelector("#ss-autoplay-btn")?.addEventListener("click", () => {
+      slideshowAutoPlay = !slideshowAutoPlay;
+      if (slideshowAutoPlay) {
+        scheduleSlideshowTick();
+      } else {
+        clearSlideshowTimer();
+      }
+      rerenderPreservingScroll();
+    });
+    document.querySelector<HTMLInputElement>("#ss-dont-show-checkbox")?.addEventListener("change", (ev) => {
+      setSlideshowAutoDisabled((ev.currentTarget as HTMLInputElement).checked);
+    });
+    document.querySelectorAll<HTMLElement>("[data-ss-dot]").forEach((dot) => {
+      dot.addEventListener("click", () => {
+        const idx = Number(dot.dataset.ssDot);
+        if (!Number.isFinite(idx)) return;
+        slideshowAutoPlay = false;
+        clearSlideshowTimer();
+        slideshowIndex = Math.max(0, Math.min(SLIDESHOW_SLIDES.length - 1, idx));
+        rerenderPreservingScroll();
+      });
+    });
+    document.querySelectorAll<HTMLElement>("[data-ss-cta]").forEach((cta) => {
+      cta.addEventListener("click", async () => {
+        const act = cta.dataset.ssCta;
+        closeSlideshow();
+        if (act === "browser") {
+          await invoke("open_inapp_browser", {
+            url: "https://www.google.com",
+            title: "Built-In Browser",
+            proxyUrl: null,
+          }).catch((err) => showInlineNotice(String(err)));
+        } else if (act === "studio") {
+          mobileTab = "studio";
+          rerenderPreservingScroll();
+        } else if (act === "developer") {
+          await setModal({ kind: "developer" });
+        } else if (act === "update") {
+          await setModal({ kind: "update" });
+          if (!updateState.checking && !updateState.installing) {
+            await runCheckForUpdates(true);
+          }
+        }
+      });
+    });
+  }
+
   document.querySelectorAll<HTMLElement>("[data-resolve-uuid]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const uuid = btn.dataset.resolveUuid;
@@ -32324,6 +32606,9 @@ async function bootstrap(): Promise<void> {
   }
   render();
   (window as unknown as { __maamAppMounted?: boolean }).__maamAppMounted = true;
+  if (isMobilePlatform(snapshot.platform) && !isSlideshowAutoDisabled()) {
+    openSlideshow(0);
+  }
   if (!isMobilePlatform(snapshot.platform)) {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
