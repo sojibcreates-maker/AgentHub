@@ -265,6 +265,8 @@ jobs:
           sed -i "s/^version = \".*\"/version = \"$v\"/" src-tauri/Cargo.toml
 
       - name: Install npm dependencies and build Linux bundles
+        env:
+          NO_STRIP: "true"
         run: |
           npm ci --ignore-scripts
           npm run tauri -- build --bundles appimage,deb --ci

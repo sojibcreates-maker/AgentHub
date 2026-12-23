@@ -3264,7 +3264,7 @@ mod desktop_runtime {
       None
     };
     if let Err(err) = check_nodes_subset(&rt_dir, &bin, &[node], bypass_iface.as_deref(), enable_ipv6) {
-      return Err(format!("Node "{}" failed sing-box validation: {err}", node.name));
+      return Err(format!("Node \"{}\" failed sing-box validation: {err}", node.name));
     }
 
     let port = *allocate_free_ports(1)?

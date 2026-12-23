@@ -872,7 +872,7 @@ fn build_react_prompt(
   snapshot: &PageSnapshot,
 ) -> String {
   let recent_logs = if history_logs.is_empty() {
-    "（\u{5C1A}\u{672A}\u{6267}\u{884C}\u{4EFB}\u{4F55}\u{64CD}\u{4F5C}）".to_string()
+    "(No actions executed yet)".to_string()
   } else {
     history_logs
       .iter()
@@ -885,34 +885,34 @@ fn build_react_prompt(
   };
 
   format!(
-    r#"\u{8BF7}\u{5E2E}\u{6211}\u{5B8C}\u{6210}\u{5F53}\u{524D}\u{7F51}\u{9875}\u{4E0A}\u{7684}\u{64CD}\u{4F5C}\u{4EFB}\u{52A1}，\u{8BF7}\u{7ACB}\u{5373}\u{6267}\u{884C}\u{7B2C} {step}/{max_steps} \u{6B65}\u{64CD}\u{4F5C}。
-\u{6211}\u{7684}\u{76EE}\u{6807}：{goal}
+    r#"Please help me complete the current webpage task. Execute step {step}/{max_steps} now.
+My goal: {goal}
 
-\u{8BF7}\u{6839}\u{636E}\u{4E0B}\u{65B9}\u{7F51}\u{9875}\u{5185}\u{5BB9}\u{4E0E}\u{53EF}\u{4EA4}\u{4E92}\u{5143}\u{7D20}\u{5217}\u{8868}，\u{6BCF}\u{6B21}\u{53EA}\u{51B3}\u{5B9A}\u{6700}\u{5408}\u{9002}\u{7684}【1】\u{4E2A}\u{5177}\u{4F53}\u{64CD}\u{4F5C}：\u{5148}\u{7528}\u{4E00}\u{53E5}\u{8BDD}\u{8BF4}\u{660E}\u{5F53}\u{524D}\u{64CD}\u{4F5C}，\u{7136}\u{540E}\u{53E6}\u{8D77}\u{4E00}\u{884C}\u{76F4}\u{63A5}\u{8F93}\u{51FA}\u{5355}\u{4E2A}\u{7EAF} JSON \u{5BF9}\u{8C61}（\u{4E0D}\u{8981}\u{7528} Markdown \u{4EE3}\u{7801}\u{5757}\u{5305}\u{88F9}），\u{4F8B}\u{5982} {{"type":"click","elementId":"e11"}}，\u{6211}\u{8FD9}\u{8FB9}\u{4F1A}\u{81EA}\u{52A8}\u{6309}\u{4F60}\u{7ED9}\u{51FA}\u{7684}\u{53C2}\u{6570}\u{6267}\u{884C}。\u{53EF}\u{7528}\u{52A8}\u{4F5C}\u{683C}\u{5F0F}：
-1. \u{70B9}\u{51FB}：{{"type":"click","elementId":"e1"}}
-2. \u{8F93}\u{5165}：{{"type":"type","elementId":"e2","text":"\u{5185}\u{5BB9}","clear":true,"pressEnter":false}}
-3. \u{4E0B}\u{62C9}\u{9009}\u{62E9}：{{"type":"select","elementId":"e3","value":"\u{9009}\u{9879}\u{6587}\u{672C}\u{6216}\u{503C}"}}
-4. \u{6EDA}\u{52A8}：{{"type":"scroll","direction":"down"}}  (direction \u{53EF}\u{9009} up/down/top/bottom)
-5. \u{5F53}\u{524D}\u{6807}\u{7B7E}\u{9875}\u{8DF3}\u{8F6C}：{{"type":"navigate","url":"https://..."}}
-6. \u{65B0}\u{5F00}\u{6807}\u{7B7E}\u{9875}：{{"type":"open_tab","url":"https://..."}}
-7. \u{5207}\u{6362}\u{6807}\u{7B7E}\u{9875}：{{"type":"switch_tab","tabId":123}}
-8. \u{540E}\u{9000}：{{"type":"go_back"}}
-9. \u{7B49}\u{5F85}\u{52A0}\u{8F7D}：{{"type":"wait","ms":1500}}
-10. \u{91CD}\u{65B0}\u{8BFB}\u{53D6}\u{9875}\u{9762}：{{"type":"observe"}}
-11. \u{9700}\u{8981}\u{767B}\u{5F55}/\u{9A8C}\u{8BC1}\u{7801}/\u{4EBA}\u{5DE5}\u{64CD}\u{4F5C}：{{"type":"ask_user","message":"\u{8BF4}\u{660E}\u{9700}\u{8981}\u{6211}\u{624B}\u{52A8}\u{505A}\u{4EC0}\u{4E48}"}}
-12. \u{952E}\u{76D8}\u{6309}\u{952E}：{{"type":"press_key","key":"Escape"}}  (\u{53EF}\u{9009} modifiers: ["Control"] / ["Meta"] / ["Shift"])
-13. \u{4FDD}\u{5B58}\u{6216}\u{8FFD}\u{52A0}\u{5230}\u{53E0}\u{53F7}\u{7B14}\u{8BB0}\u{672C}：{{"type":"save_note","title":"\u{7B14}\u{8BB0}\u{6807}\u{9898}","content":"Markdown\u{6B63}\u{6587}","tags":["\u{7F51}\u{9875}"],"appendTo":"\u{53EF}\u{9009}\u{5DF2}\u{6709}\u{7B14}\u{8BB0}ID\u{6216}\u{6807}\u{9898}"}}
-14. \u{4EFB}\u{52A1}\u{5DF2}\u{5B8C}\u{6210}：{{"type":"done","summary":"\u{603B}\u{7ED3}\u{7ED3}\u{679C}"}}
+Based on the page content and interactive elements below, choose the single best concrete action: first write one short sentence describing the action, then on a new line output a single raw JSON object (do not wrap it in a Markdown code block), for example {{"type":"click","elementId":"e11"}}. I will execute it automatically. Available action formats:
+1. Click: {{"type":"click","elementId":"e1"}}
+2. Type: {{"type":"type","elementId":"e2","text":"content","clear":true,"pressEnter":false}}
+3. Select dropdown: {{"type":"select","elementId":"e3","value":"option text or value"}}
+4. Scroll: {{"type":"scroll","direction":"down"}}  (direction: up/down/top/bottom)
+5. Navigate current tab: {{"type":"navigate","url":"https://..."}}
+6. Open new tab: {{"type":"open_tab","url":"https://..."}}
+7. Switch tab: {{"type":"switch_tab","tabId":123}}
+8. Go back: {{"type":"go_back"}}
+9. Wait for load: {{"type":"wait","ms":1500}}
+10. Re-read page: {{"type":"observe"}}
+11. Login/CAPTCHA/manual step needed: {{"type":"ask_user","message":"Describe what I need to do manually"}}
+12. Press key: {{"type":"press_key","key":"Escape"}}  (optional modifiers: ["Control"] / ["Meta"] / ["Shift"])
+13. Save or append note: {{"type":"save_note","title":"Note title","content":"Markdown body","tags":["web"],"appendTo":"optional existing note ID or title"}}
+14. Task finished: {{"type":"done","summary":"Summary of result"}}
 
-\u{6CE8}\u{610F}\u{4E8B}\u{9879}：
-- \u{53EA}\u{80FD}\u{4F7F}\u{7528}\u{4E0B}\u{65B9}\u{5217}\u{8868}\u{4E2D}\u{771F}\u{5B9E}\u{5B58}\u{5728}\u{7684} elementId，\u{4E0D}\u{8981}\u{7F16}\u{9020}。
-- \u{9047}\u{5230}\u{767B}\u{5F55}\u{9A8C}\u{8BC1}\u{6216}\u{4ED8}\u{6B3E}\u{7B49}\u{9AD8}\u{98CE}\u{9669}\u{786E}\u{8BA4}，\u{8BF7}\u{7528} ask_user \u{63D0}\u{9192}\u{6211}\u{5904}\u{7406}。
-- \u{4EC5}\u{5728}\u{76EE}\u{6807}\u{771F}\u{6B63}\u{5B8C}\u{6210}\u{6216}\u{786E}\u{8BA4}\u{65E0}\u{6CD5}\u{7EE7}\u{7EED}\u{65F6}\u{8F93}\u{51FA} done。
+Notes:
+- Only use elementId values that actually exist in the list below; never invent IDs.
+- For high-risk confirmations such as login verification or payment, use ask_user.
+- Only output done when the goal is genuinely complete or cannot proceed.
 
-\u{5DF2}\u{6267}\u{884C}\u{6B65}\u{9AA4}\u{5386}\u{53F2}：
+Executed step history:
 {recent_logs}
 
-\u{5F53}\u{524D}\u{7F51}\u{9875}\u{72B6}\u{6001}：
+Current webpage state:
 {}
 "#,
     format_snapshot_compact(snapshot, true, 3600)
@@ -982,11 +982,10 @@ pub fn export_bundled_extension(app_data_dir: &Path) -> Result<PathBuf, String> 
   let root = app_data_dir.join("browser-extension");
   let icons_dir = root.join("icons");
   std::fs::create_dir_all(&icons_dir)
-    .map_err(|e| format!("\u{521B}\u{5EFA}\u{6269}\u{5C55}\u{76EE}\u{5F55}\u{5931}\u{8D25}: {e}"))?;
+    .map_err(|e| format!("Failed to create extension directory: {e}"))?;
 
   let text_files: &[(&str, &[u8])] = &[
     ("manifest.json", include_bytes!("../../browser-extension/manifest.json")),
-    ("_locales/zh_CN/messages.json", include_bytes!("../../browser-extension/_locales/zh_CN/messages.json")),
     ("_locales/en/messages.json", include_bytes!("../../browser-extension/_locales/en/messages.json")),
     ("background.js", include_bytes!("../../browser-extension/background.js")),
     ("cdp_engine.js", include_bytes!("../../browser-extension/cdp_engine.js")),
@@ -1003,9 +1002,9 @@ pub fn export_bundled_extension(app_data_dir: &Path) -> Result<PathBuf, String> 
   for (rel, bytes) in text_files {
     let dest = root.join(rel);
     if let Some(parent) = dest.parent() {
-      std::fs::create_dir_all(parent).map_err(|e| format!("\u{521B}\u{5EFA}\u{6269}\u{5C55}\u{5B50}\u{76EE}\u{5F55}\u{5931}\u{8D25}: {e}"))?;
+      std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create extension subdirectory: {e}"))?;
     }
-    std::fs::write(&dest, bytes).map_err(|e| format!("\u{5199}\u{5165}\u{6269}\u{5C55}\u{6587}\u{4EF6} {rel} \u{5931}\u{8D25}: {e}"))?;
+    std::fs::write(&dest, bytes).map_err(|e| format!("Failed to write extension file {rel}: {e}"))?;
   }
 
   Ok(root)
