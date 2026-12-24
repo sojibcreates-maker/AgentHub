@@ -66,9 +66,26 @@ Grab the latest verified release (**`v1.0.12`**) directly from [GitHub Releases]
 
 ## 📸 Screenshots
 
-Designed with dual **Obsidian Dark** and **Alabaster Light** themes, glassmorphic navigation, responsive bottom sheets, and live quota visualizations.
+Designed with dual **Obsidian Dark** and **Alabaster Light** themes, glassmorphic navigation, responsive bottom sheets, and live quota visualizations across desktop and mobile.
 
-### Chats &amp; Multi-Agent Workspace
+### Desktop — Windows, Linux &amp; macOS
+
+#### 🪟 Windows (Obsidian Dark — Quota &amp; Sign-In Dashboard)
+<p align="center">
+  <img src="docs/screenshots/desktop-windows.png" alt="AgentHub Desktop on Windows showing the Quota and Sign-In Dashboard across Muse, Hark, Gemini, and Cue accounts" width="100%" />
+</p>
+
+#### 🐧 Linux (Alabaster Light — Built-in Brain &amp; Local/Cloud Models)
+<p align="center">
+  <img src="docs/screenshots/desktop-linux.png" alt="AgentHub Desktop on Linux in Alabaster Light mode showing Built-in Brain configuration with OpenAI, OpenRouter, DeepSeek, Gemini, and Ollama presets" width="100%" />
+</p>
+
+#### 🍎 macOS (Obsidian Dark — Multi-Agent Group Chat &amp; Orchestration)
+<p align="center">
+  <img src="docs/screenshots/desktop-macos.png" alt="AgentHub Desktop on macOS showing a live multi-agent group chat with Gemini and Hark, Command-K palette, and Parallel/Review/Relay/Commander modes" width="100%" />
+</p>
+
+### Mobile (Android) — Chats &amp; Multi-Agent Workspace
 <table>
   <tr>
     <th align="center">Chats — Obsidian Dark</th>
