@@ -68,6 +68,7 @@
     "allow-reveal-downloaded-file",
     "allow-pick-download-directory",
     "allow-switch-account",
+    "allow-leave-active-account",
     "allow-set-modal-active",
     "allow-focus-manager-webview",
     "allow-set-ui-zoom",

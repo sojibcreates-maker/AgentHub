@@ -60,6 +60,7 @@ const APP_COMMANDS: &[&str] = &[
   "reveal_downloaded_file",
   "pick_download_directory",
   "switch_account",
+  "leave_active_account",
   "set_modal_active",
   "focus_manager_webview",
   "open_muse_network_url",

@@ -5834,6 +5834,35 @@ impl SessionManager {
         }
       }
       if became_authenticated && key.provider_id.is_muse() && view_instance_id > 0 {
+        let should_close_muse = {
+          let locked = self.inner.lock().await;
+          locked
+            .store
+            .accounts
+            .iter()
+            .any(|a| a.provider_id == key.provider_id && a.uuid == key.uuid && a.lightweight_chat)
+        };
+        if should_close_muse || cfg!(mobile) {
+          #[cfg(desktop)]
+          {
+            let mut locked = self.inner.lock().await;
+            if let Some(entry) = locked.warm_pool.remove(&key) {
+              Self::close_warm_entry(app, entry);
+            }
+            locked.notice = Some("Signed in to Muse AI! Returned to AgentHub.".to_string());
+            Self::apply_desktop_layout_locked(app, &locked);
+            snap = Self::snapshot_from_locked(&locked);
+          }
+          #[cfg(mobile)]
+          {
+            let next_seq = self.current_seq.load(Ordering::SeqCst);
+            let _ = crate::platform::mobile::close_active_session(app, next_seq).await;
+            let mut locked = self.inner.lock().await;
+            locked.active_slot = None;
+            locked.notice = Some("Signed in to Muse AI! Returned to AgentHub.".to_string());
+            snap = Self::snapshot_from_locked(&locked);
+          }
+        }
         let mgr_muse = Arc::clone(self);
         let app_muse = app.clone();
         let key_muse = key.clone();

@@ -7591,6 +7591,7 @@ function renderDesktopStageArea(
         <header class="wx-stage-header" data-wx-drag="1">
           <div class="wx-stage-title-wrap" data-wx-drag="1">
             ${renderDesktopPaneToggleGroup()}
+            <button id="wx-stage-back-btn" class="wx-stage-back-btn" type="button" title="${tHtml("Return to AgentHub workspace")}">← ${tHtml("Back")}</button>
             <span class="wx-hdr-presence ${presence.state}" title="${escapeHtml(presence.label)}"></span>
             <span class="wx-stage-title">${escapeHtml(localizeAccountAlias(activeAcc.alias))}</span>
             <span class="wx-brand-tag">${escapeHtml(localizeProviderShortName(prov))}</span>
@@ -17408,7 +17409,11 @@ function renderRightStage(state: ManagerSnapshot, provider: ProviderInfo): strin
         <div class="stage-logo-tile">${renderProviderLogo(provider)}</div>
         <div class="placeholder-title">${escapeHtml(localizeProviderName(provider))}</div>
         <div class="placeholder-desc">${tHtml("Select an account on the left to start chatting, or add one to start a separate session.")}</div>
-        <button id="stage-add-btn" class="btn primary" type="button">${tHtml("+ Add {0} account", escapeHtml(localizeProviderShortName(provider)))}</button>
+        <div class="stage-quick-actions">
+          <button id="stage-add-btn" class="btn primary" type="button">${tHtml("+ Add {0} account", escapeHtml(localizeProviderShortName(provider)))}</button>
+          <button id="stage-new-group-btn" class="btn" type="button">${tHtml("New Group Chat")}</button>
+          <button id="stage-open-browser-btn" class="btn" type="button">${tHtml("Open Browser")}</button>
+        </div>
       </div>
     </main>
   `;
@@ -21210,6 +21215,22 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   document.querySelector("#desktop-drawer-toggle-btn")?.addEventListener("click", () => {
     void setDesktopDrawerOpen(!desktopDrawerOpen);
+  });
+
+  document.querySelector("#wx-stage-back-btn")?.addEventListener("click", () => {
+    void invoke<ManagerSnapshot>("leave_active_account")
+      .then((next) => {
+        if (next && typeof next === "object") {
+          snapshot = next;
+          render();
+        }
+      })
+      .catch(() => {
+        if (snapshot) {
+          snapshot = { ...snapshot, activeAccount: null };
+          render();
+        }
+      });
   });
 
   document.querySelector("#desktop-drawer-close-btn")?.addEventListener("click", () => {
@@ -26046,6 +26067,15 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
   };
   document.querySelector("#add-account-btn")?.addEventListener("click", openAddModal);
   document.querySelector("#stage-add-btn")?.addEventListener("click", openAddModal);
+  document.querySelector("#stage-new-group-btn")?.addEventListener("click", () => {
+    void openCreateGroupModal(state);
+  });
+  document.querySelector("#stage-open-browser-btn")?.addEventListener("click", () => {
+    void invoke("open_inapp_browser", {
+      url: "https://www.google.com",
+      title: "AgentHub Browser",
+    }).catch(() => {});
+  });
 
   const cueAuthModal = modal.kind === "cue-auth" ? modal : null;
   const activeDirectTarget = (() => {

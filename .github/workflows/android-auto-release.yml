@@ -347,7 +347,7 @@ jobs:
 
   build-macos:
     needs: prepare
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -362,7 +362,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: ./src-tauri -> target
-          key: macos
+          key: macos-attach-macos-15-intel
 
       - name: Stamp version into app configs
         run: |

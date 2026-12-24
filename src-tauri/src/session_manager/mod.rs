@@ -4056,6 +4056,16 @@ impl SessionManager {
     }
   }
 
+  pub async fn leave_active_account(&self, app: &AppHandle) -> Result<ManagerSnapshot, String> {
+    let next_seq = self.current_seq.fetch_add(1, Ordering::SeqCst) + 1;
+    let mut locked = self.inner.lock().await;
+    self.hide_foreground_slot(app, next_seq, &mut locked).await;
+    let snap = Self::snapshot_from_locked(&locked);
+    drop(locked);
+    self.emit_snapshot(app, &snap);
+    Ok(snap)
+  }
+
   #[cfg(desktop)]
   fn set_right_webview_input_frozen(webview: &tauri::Webview, frozen: bool) {
     #[cfg(windows)]

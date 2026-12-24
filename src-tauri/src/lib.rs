@@ -1264,6 +1264,14 @@ async fn switch_account(
 }
 
 #[tauri::command]
+async fn leave_active_account(
+  app: AppHandle,
+  mgr: State<'_, Arc<SessionManager>>,
+) -> Result<ManagerSnapshot, String> {
+  mgr.leave_active_account(&app).await
+}
+
+#[tauri::command]
 async fn set_modal_active(
   app: AppHandle,
   mgr: State<'_, Arc<SessionManager>>,
@@ -3937,8 +3945,13 @@ pub fn run() {
           .unwrap_or(DEFAULT_DESKTOP_WINDOW_HEIGHT);
         let restore_maximized = saved_win_state.as_ref().is_some_and(|s| s.maximized);
 
+        let window_icon = match app.default_window_icon().cloned() {
+          Some(icon) => icon,
+          None => tauri::image::Image::from_bytes(include_bytes!("../icons/128x128.png"))?,
+        };
         let main_window_builder = tauri::window::WindowBuilder::new(app, "main")
           .title(APP_TITLE)
+          .icon(window_icon)?
           .inner_size(init_win_w, init_win_h)
           .min_inner_size(760.0, 520.0);
         #[cfg(target_os = "macos")]
@@ -4391,6 +4404,7 @@ pub fn run() {
       reveal_downloaded_file,
       pick_download_directory,
       switch_account,
+      leave_active_account,
       set_modal_active,
       focus_manager_webview,
       open_muse_network_url,

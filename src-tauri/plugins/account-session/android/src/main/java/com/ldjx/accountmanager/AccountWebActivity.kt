@@ -1930,7 +1930,9 @@ class AccountWebActivity : AppCompatActivity() {
         desktopModeEnabled = false
         updateDesktopModeUi()
         updateHeaderSubtitle(spec.entryUrl)
-        backBtn.text = "← Back"
+        backBtn.text = "← AgentHub"
+        backBtn.setTextColor(Color.WHITE)
+        backBtn.background = pillDrawable(Color.parseColor("#6366F1"), Color.parseColor("#818CF8"), 999)
         refreshBtn.text = "↻"
         closePopupBtn.text = "Close"
         downloadOpenBtn.text = "Open"
