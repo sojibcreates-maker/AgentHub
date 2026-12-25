@@ -26,10 +26,11 @@ const BUILTIN_AI_STORAGE_KEY = "agenthub_builtin_ai_history_v1";
 
 export const BUILTIN_AI_QUICK_PROMPTS: readonly string[] = [
   "How do I use the Built-In Privacy Browser?",
+  "What's inside the new AI Power Toolkit?",
+  "How do I back up & sync without signing in?",
   "How does GitHub Auto-Update work?",
   "Explain Group Chat modes (Parallel, Review, A2A, Commander)",
-  "How to fix proxy or session expired errors?",
-  "Generate a multi-agent Studio workflow JSON",
+  "How to get back from Muse AI after logging in?",
   "Who is the developer of AgentHub?",
 ];
 
@@ -42,6 +43,44 @@ interface KnowledgeTopic {
 }
 
 const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
+  {
+    id: "no_login_backup",
+    keywords: ["login", "register", "sign in", "signup", "account", "backup", "export", "লগইন", "রেজিস্ট্রেশন", "ব্যাকআপ"],
+    title: "No Login Required · Local-First Workspace",
+    answer: () =>
+      [
+        "**AgentHub has no login or registration system.** All features work immediately offline on Android, Linux, Windows, and macOS:",
+        "• **Local Storage**: Accounts, group chats, prompt shortcuts, and notes stay strictly on your device.",
+        "• **1-Tap Backup**: Export a local JSON backup from **Settings → Export Backup** anytime.",
+        "• **Encrypted Sync**: Sync across devices using **LAN QR pairing** or **WebDAV** — no AgentHub account needed.",
+      ].join("\n"),
+    actions: [{ label: "Open Sync & Backup", action: "open-sync" }],
+  },
+  {
+    id: "toolkit",
+    keywords: ["toolkit", "token", "cost", "json", "format", "minify", "text", "slug", "scratchpad", "enhancer", "টুলকিট"],
+    title: "AI Power Toolkit (5 Offline Tools)",
+    answer: () =>
+      [
+        "Open **AI Power Toolkit** from the Desktop topbar, Mobile Studio, or Command Palette (`Ctrl/Cmd+K`):",
+        "1. **Prompts**: Prompt Enhancer with live quality score (`0–100`) & 7 presets (including SEO & Ultra Concise).",
+        "2. **Tokens**: Real-time token count, reading time & input cost estimator for GPT-4o, Claude Sonnet 4, Gemini 2.5 Pro & DeepSeek.",
+        "3. **JSON**: Format, minify, and validate JSON payloads instantly.",
+        "4. **Text**: Convert case, create URL slugs, remove blank lines, deduplicate & reverse lines.",
+        "5. **Notes**: Auto-saved offline Scratchpad with `.txt` export.",
+      ].join("\n"),
+    actions: [{ label: "Open AI Power Toolkit", action: "open-ai-tools" }],
+  },
+  {
+    id: "muse_back",
+    keywords: ["muse", "back", "return", "stuck", "ব্যাক", "ফিরে"],
+    title: "Returning from Muse AI & Accounts",
+    answer: () =>
+      [
+        "• After signing into **Muse AI**, AgentHub automatically returns you to the workspace on mobile and `⚡ Direct` desktop sessions.",
+        "• Anytime inside any WebView account, tap the indigo **`← Back`** button (Desktop) or **`← AgentHub`** pill (Android) in the top bar to return instantly without losing your session.",
+      ].join("\n"),
+  },
   {
     id: "browser",
     keywords: [

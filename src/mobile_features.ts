@@ -513,7 +513,21 @@ export const PROMPT_ENHANCE_MODES = [
     build: (idea: string) =>
       `Translate the text below naturally between Bengali and English (auto-detect source language). Preserve tone, technical terms, and clarity:\n\n${idea}`,
   },
+  {
+    id: "seo",
+    label: "SEO & Growth",
+    build: (idea: string) =>
+      `Rewrite and optimize the content below for high search visibility and readability. Provide: 1) Compelling H1 title, 2) Meta description (<155 chars), 3) Keyword-rich structured outline, and 4) Clear call-to-action:\n\n${idea}`,
+  },
+  {
+    id: "concise",
+    label: "Ultra Concise",
+    build: (idea: string) =>
+      `Rewrite the following to be crisp, clear, and under half the length while preserving every key fact and action item:\n\n${idea}`,
+  },
 ] as const;
+
+export type AiToolkitTab = "enhancer" | "tokens" | "json" | "text" | "scratchpad";
 
 export function buildEnhancedPrompt(modeId: string, rawIdea: string): string {
   const idea = rawIdea.trim();
@@ -522,68 +536,266 @@ export function buildEnhancedPrompt(modeId: string, rawIdea: string): string {
   return mode.build(idea);
 }
 
+export function scorePromptQuality(rawIdea: string): { score: number; label: string; tip: string } {
+  const text = rawIdea.trim();
+  if (!text) return { score: 0, label: "Empty", tip: "Start by typing a goal, question, or draft." };
+  let score = 25;
+  const words = text.split(/\s+/).filter(Boolean).length;
+  if (words >= 6) score += 18;
+  if (words >= 18) score += 15;
+  if (/\b(list|steps?|table|json|bullet|format|summary|code|compare|explain)\b/i.test(text)) score += 16;
+  if (/\b(for|as a|audience|beginner|senior|user|android|desktop|web|tone|style)\b/i.test(text)) score += 14;
+  if (/[?:.\n]/.test(text)) score += 12;
+  score = Math.min(100, score);
+  if (score >= 82) return { score, label: "Sharp", tip: "Great clarity and structure." };
+  if (score >= 55) return { score, label: "Good", tip: "Add desired output format or audience for better results." };
+  return { score, label: "Basic", tip: "Try adding context, goal, and output format." };
+}
+
+export interface TokenEstimateResult {
+  chars: number;
+  words: number;
+  lines: number;
+  tokens: number;
+  readSecs: number;
+  costs: Array<{ model: string; inputCost: string; rate: string }>;
+}
+
+export function estimateTokenStats(rawText: string): TokenEstimateResult {
+  const chars = rawText.length;
+  const trimmed = rawText.trim();
+  const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+  const lines = rawText ? rawText.split(/\r?\n/).length : 0;
+  const nonAscii = (rawText.match(/[^\x00-\x7F]/g) || []).length;
+  const ascii = chars - nonAscii;
+  const tokens = chars === 0 ? 0 : Math.max(1, Math.round(ascii / 4 + nonAscii / 1.8));
+  const readSecs = words === 0 ? 0 : Math.max(1, Math.round((words / 220) * 60));
+  const fmt = (perM: number) => {
+    const val = (tokens / 1_000_000) * perM;
+    return val === 0 ? "$0.0000" : val < 0.0001 ? "<$0.0001" : `$${val.toFixed(4)}`;
+  };
+  return {
+    chars,
+    words,
+    lines,
+    tokens,
+    readSecs,
+    costs: [
+      { model: "GPT-4o", inputCost: fmt(2.5), rate: "$2.50 / 1M" },
+      { model: "Claude Sonnet 4", inputCost: fmt(3.0), rate: "$3.00 / 1M" },
+      { model: "Gemini 2.5 Pro", inputCost: fmt(1.25), rate: "$1.25 / 1M" },
+      { model: "DeepSeek V3 / R1", inputCost: fmt(0.27), rate: "$0.27 / 1M" },
+    ],
+  };
+}
+
+export function formatJsonTool(
+  raw: string,
+  mode: "pretty" | "minify"
+): { ok: boolean; output: string; message: string } {
+  const text = raw.trim();
+  if (!text) return { ok: false, output: "", message: "Paste JSON input first." };
+  try {
+    const parsed = JSON.parse(text);
+    const out = mode === "pretty" ? JSON.stringify(parsed, null, 2) : JSON.stringify(parsed);
+    const summary = Array.isArray(parsed)
+      ? `Valid JSON array · ${parsed.length} item(s)`
+      : parsed && typeof parsed === "object"
+        ? `Valid JSON object · ${Object.keys(parsed as Record<string, unknown>).length} key(s)`
+        : `Valid JSON (${typeof parsed})`;
+    return { ok: true, output: out, message: summary };
+  } catch (err) {
+    return { ok: false, output: "", message: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export function transformTextTool(raw: string, mode: string): string {
+  switch (mode) {
+    case "upper":
+      return raw.toUpperCase();
+    case "lower":
+      return raw.toLowerCase();
+    case "title":
+      return raw.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+    case "slug":
+      return raw
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-");
+    case "trim-empty":
+      return raw
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .join("\n");
+    case "dedupe": {
+      const seen = new Set<string>();
+      const out: string[] = [];
+      for (const line of raw.split(/\r?\n/)) {
+        if (!seen.has(line)) {
+          seen.add(line);
+          out.push(line);
+        }
+      }
+      return out.join("\n");
+    }
+    case "reverse":
+      return raw.split(/\r?\n/).reverse().join("\n");
+    default:
+      return raw;
+  }
+}
+
 export function renderAiToolsModalHtml(
-  tab: "enhancer" | "scratchpad",
+  tab: AiToolkitTab,
   draft: string,
   preset: string,
   output: string,
   scratchpad: string,
-  modalOverlayCls: string
+  modalOverlayCls: string,
+  toolNote?: string
 ): string {
   const wordCount = scratchpad.trim() ? scratchpad.trim().split(/\s+/).filter(Boolean).length : 0;
   const charCount = scratchpad.length;
+  const quality = scorePromptQuality(draft);
+  const stats = estimateTokenStats(draft);
+  const readLabel = stats.readSecs >= 60 ? `${Math.round(stats.readSecs / 60)}m read` : `${stats.readSecs}s read`;
+
+  let bodyHtml = "";
+  if (tab === "enhancer") {
+    bodyHtml = `
+      <div class="mob-tools-body">
+        <label class="modal-field">
+          <div class="toolkit-label-row">
+            <span>Your rough idea or draft</span>
+            <span class="toolkit-score-pill ${quality.score >= 82 ? "ok" : quality.score >= 55 ? "mid" : ""}">Quality: ${quality.score}/100 · ${quality.label}</span>
+          </div>
+          <textarea id="mob-enhancer-input" class="modal-textarea" rows="3" placeholder="Type a short task, bug, or text to enhance…">${escAttr(draft)}</textarea>
+          <span class="toolkit-tip-inline">${escAttr(quality.tip)}</span>
+        </label>
+        <div class="mob-tools-presets">
+          ${PROMPT_ENHANCE_MODES.map(
+            (m) =>
+              `<button class="mob-preset-pill ${preset === m.id ? "active" : ""}" data-enhancer-mode="${m.id}" type="button">${escAttr(m.label)}</button>`
+          ).join("")}
+        </div>
+        <label class="modal-field">
+          <span>Enhanced prompt</span>
+          <textarea id="mob-enhancer-output" class="modal-textarea" rows="4" readonly placeholder="Pick a preset above to generate a structured prompt…">${escAttr(output)}</textarea>
+        </label>
+        <div class="mob-tools-actions">
+          <button id="mob-enhancer-generate-btn" class="btn" type="button">Generate</button>
+          <button id="mob-enhancer-copy-btn" class="btn primary" type="button" ${!output.trim() ? "disabled" : ""}>Copy Prompt</button>
+        </div>
+      </div>
+    `;
+  } else if (tab === "tokens") {
+    bodyHtml = `
+      <div class="mob-tools-body">
+        <label class="modal-field">
+          <span>Paste prompt or document text</span>
+          <textarea id="mob-enhancer-input" class="modal-textarea" rows="4" placeholder="Paste any prompt, code, or Bengali/English text to estimate tokens &amp; API cost…">${escAttr(draft)}</textarea>
+        </label>
+        <div class="toolkit-stats-grid">
+          <div class="toolkit-stat-box"><b>${stats.tokens.toLocaleString()}</b><span>Est. Tokens</span></div>
+          <div class="toolkit-stat-box"><b>${stats.words.toLocaleString()}</b><span>Words</span></div>
+          <div class="toolkit-stat-box"><b>${stats.chars.toLocaleString()}</b><span>Chars</span></div>
+          <div class="toolkit-stat-box"><b>${readLabel}</b><span>${stats.lines} line(s)</span></div>
+        </div>
+        <div class="toolkit-cost-card">
+          <div class="toolkit-cost-head"><span>Model</span><span>Input Rate</span><span>Est. Cost</span></div>
+          ${stats.costs
+            .map(
+              (c) =>
+                `<div class="toolkit-cost-row"><b>${escAttr(c.model)}</b><span>${escAttr(c.rate)}</span><span class="toolkit-cost-val">${escAttr(c.inputCost)}</span></div>`
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
+  } else if (tab === "json") {
+    bodyHtml = `
+      <div class="mob-tools-body">
+        <label class="modal-field">
+          <span>JSON Input</span>
+          <textarea id="mob-enhancer-input" class="modal-textarea toolkit-mono" rows="4" placeholder='{"agent":"AgentHub","platforms":["Android","Linux","Windows","macOS"]}'>${escAttr(draft)}</textarea>
+        </label>
+        <div class="mob-tools-presets">
+          <button class="mob-preset-pill active" id="toolkit-json-pretty-btn" type="button">✨ Format (2 spaces)</button>
+          <button class="mob-preset-pill" id="toolkit-json-minify-btn" type="button">Compress / Minify</button>
+          <button class="mob-preset-pill" id="toolkit-json-clear-btn" type="button">Clear</button>
+        </div>
+        ${toolNote ? `<div class="toolkit-status-bar ${toolNote.startsWith("Valid") ? "ok" : "err"}">${escAttr(toolNote)}</div>` : ""}
+        <label class="modal-field">
+          <span>Result</span>
+          <textarea id="mob-enhancer-output" class="modal-textarea toolkit-mono" rows="4" readonly placeholder="Formatted or minified JSON appears here…">${escAttr(output)}</textarea>
+        </label>
+        <div class="mob-tools-actions">
+          <button id="mob-enhancer-copy-btn" class="btn primary" type="button" ${!output.trim() ? "disabled" : ""}>Copy JSON</button>
+        </div>
+      </div>
+    `;
+  } else if (tab === "text") {
+    bodyHtml = `
+      <div class="mob-tools-body">
+        <label class="modal-field">
+          <span>Input text</span>
+          <textarea id="mob-enhancer-input" class="modal-textarea" rows="3" placeholder="Enter or paste text to clean, convert, or deduplicate…">${escAttr(draft)}</textarea>
+        </label>
+        <div class="mob-tools-presets">
+          <button class="mob-preset-pill" data-text-transform="upper" type="button">UPPERCASE</button>
+          <button class="mob-preset-pill" data-text-transform="lower" type="button">lowercase</button>
+          <button class="mob-preset-pill" data-text-transform="title" type="button">Title Case</button>
+          <button class="mob-preset-pill" data-text-transform="slug" type="button">url-slug</button>
+          <button class="mob-preset-pill" data-text-transform="trim-empty" type="button">Remove Empty Lines</button>
+          <button class="mob-preset-pill" data-text-transform="dedupe" type="button">Deduplicate Lines</button>
+          <button class="mob-preset-pill" data-text-transform="reverse" type="button">Reverse Lines</button>
+        </div>
+        <label class="modal-field">
+          <span>Transformed text</span>
+          <textarea id="mob-enhancer-output" class="modal-textarea" rows="4" readonly placeholder="Choose a transform button above…">${escAttr(output)}</textarea>
+        </label>
+        <div class="mob-tools-actions">
+          <button id="mob-enhancer-copy-btn" class="btn primary" type="button" ${!output.trim() ? "disabled" : ""}>Copy Result</button>
+        </div>
+      </div>
+    `;
+  } else {
+    bodyHtml = `
+      <div class="mob-tools-body">
+        <label class="modal-field">
+          <span>Quick Scratchpad (auto-saved offline on your device)</span>
+          <textarea id="mob-scratchpad-input" class="modal-textarea" rows="7" placeholder="Paste snippets, links, or ideas here — saved automatically with no login required…">${escAttr(scratchpad)}</textarea>
+        </label>
+        <div class="mob-scratchpad-meta">
+          <span>${wordCount} words · ${charCount} chars</span>
+          <div class="mob-tools-actions">
+            <button id="mob-scratchpad-download-btn" class="btn" type="button" ${!scratchpad ? "disabled" : ""}>Save .txt</button>
+            <button id="mob-scratchpad-clear-btn" class="btn" type="button" ${!scratchpad ? "disabled" : ""}>Clear</button>
+            <button id="mob-scratchpad-copy-btn" class="btn primary" type="button" ${!scratchpad ? "disabled" : ""}>Copy All</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
 
   return `
-    <div class="${modalOverlayCls}" role="dialog" aria-modal="true" aria-label="Productivity Toolkit">
+    <div class="${modalOverlayCls}" role="dialog" aria-modal="true" aria-label="AI Power Toolkit">
       <div class="modal-card mob-tools-card">
-        <div class="modal-title">⚡ Productivity Toolkit</div>
-        <div class="modal-desc">Craft sharper AI prompts or jot quick notes between chats and browsing.</div>
+        <div class="modal-title">⚡ AI Power Toolkit</div>
+        <div class="modal-desc">Offline utilities for every device — Enhancer, Token Estimator, JSON, Text &amp; Scratchpad.</div>
 
-        <div class="mob-tools-tabs" role="tablist">
-          <button class="mob-tools-tab ${tab === "enhancer" ? "active" : ""}" data-tools-tab="enhancer" type="button">Prompt Enhancer</button>
-          <button class="mob-tools-tab ${tab === "scratchpad" ? "active" : ""}" data-tools-tab="scratchpad" type="button">Quick Scratchpad</button>
+        <div class="mob-tools-tabs toolkit-scroll-tabs" role="tablist">
+          <button class="mob-tools-tab ${tab === "enhancer" ? "active" : ""}" data-tools-tab="enhancer" type="button">Prompts</button>
+          <button class="mob-tools-tab ${tab === "tokens" ? "active" : ""}" data-tools-tab="tokens" type="button">Tokens</button>
+          <button class="mob-tools-tab ${tab === "json" ? "active" : ""}" data-tools-tab="json" type="button">JSON</button>
+          <button class="mob-tools-tab ${tab === "text" ? "active" : ""}" data-tools-tab="text" type="button">Text</button>
+          <button class="mob-tools-tab ${tab === "scratchpad" ? "active" : ""}" data-tools-tab="scratchpad" type="button">Notes</button>
         </div>
 
-        ${
-          tab === "enhancer"
-            ? `
-          <div class="mob-tools-body">
-            <label class="modal-field">
-              <span>Your rough idea or text</span>
-              <textarea id="mob-enhancer-input" class="modal-textarea" rows="3" placeholder="Type a short task, bug, or text to enhance…">${escAttr(draft)}</textarea>
-            </label>
-            <div class="mob-tools-presets">
-              ${PROMPT_ENHANCE_MODES.map(
-                (m) =>
-                  `<button class="mob-preset-pill ${preset === m.id ? "active" : ""}" data-enhancer-mode="${m.id}" type="button">${escAttr(m.label)}</button>`
-              ).join("")}
-            </div>
-            <label class="modal-field">
-              <span>Enhanced prompt</span>
-              <textarea id="mob-enhancer-output" class="modal-textarea" rows="4" readonly placeholder="Select a mode above to generate a structured prompt…">${escAttr(output)}</textarea>
-            </label>
-            <div class="mob-tools-actions">
-              <button id="mob-enhancer-generate-btn" class="btn" type="button">Generate</button>
-              <button id="mob-enhancer-copy-btn" class="btn primary" type="button" ${!output.trim() ? "disabled" : ""}>Copy Prompt</button>
-            </div>
-          </div>
-        `
-            : `
-          <div class="mob-tools-body">
-            <label class="modal-field">
-              <span>Quick Scratchpad (auto-saved locally)</span>
-              <textarea id="mob-scratchpad-input" class="modal-textarea" rows="7" placeholder="Paste snippets, links, or ideas here — saved automatically on your device…">${escAttr(scratchpad)}</textarea>
-            </label>
-            <div class="mob-scratchpad-meta">
-              <span>${wordCount} words · ${charCount} chars</span>
-              <div class="mob-tools-actions">
-                <button id="mob-scratchpad-clear-btn" class="btn" type="button" ${!scratchpad ? "disabled" : ""}>Clear</button>
-                <button id="mob-scratchpad-copy-btn" class="btn primary" type="button" ${!scratchpad ? "disabled" : ""}>Copy All</button>
-              </div>
-            </div>
-          </div>
-        `
-        }
+        ${bodyHtml}
 
         <div class="modal-footer">
           <button id="modal-cancel-btn" class="btn" type="button">Close</button>

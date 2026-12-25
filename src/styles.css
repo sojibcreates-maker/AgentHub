@@ -17707,3 +17707,156 @@ html[data-platform="ios"] .inline-proxy-sponsor-cta {
   min-width: 148px;
 }
 
+/* Cross-platform AI Power Toolkit v2 */
+.wx-desktop .mob-tools-card {
+  width: min(560px, calc(100vw - 32px));
+  gap: 12px;
+}
+.wx-desktop .mob-tools-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.12);
+}
+.wx-desktop .mob-tools-tab {
+  flex: 1;
+  height: 34px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted, #94a3b8);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wx-desktop .mob-tools-tab.active {
+  background: var(--accent, #6366f1);
+  color: #ffffff;
+}
+.wx-desktop .mob-tools-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wx-desktop .mob-tools-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wx-desktop .mob-preset-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.1);
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wx-desktop .mob-preset-pill.active {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: rgba(129, 140, 248, 0.55);
+  color: #818cf8;
+}
+.wx-desktop .toolkit-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.wx-desktop .toolkit-stat-box {
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+.wx-desktop .toolkit-cost-card {
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(148, 163, 184, 0.06);
+  overflow: hidden;
+}
+.wx-desktop .toolkit-cost-head,
+.wx-desktop .toolkit-cost-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.8fr;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.wx-desktop .toolkit-cost-head {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.72;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.wx-desktop .toolkit-cost-head span:last-child {
+  text-align: right;
+}
+.wx-desktop .toolkit-cost-row + .toolkit-cost-row {
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+.wx-desktop .toolkit-cost-val {
+  text-align: right;
+  font-weight: 700;
+  color: #818cf8;
+}
+.wx-desktop .toolkit-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.wx-desktop .toolkit-score-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+}
+.wx-desktop .toolkit-score-pill.ok {
+  background: rgba(16, 185, 129, 0.16);
+  color: #10b981;
+}
+.wx-desktop .toolkit-score-pill.mid {
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+}
+.wx-desktop .toolkit-status-bar {
+  padding: 7px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.wx-desktop .toolkit-status-bar.ok {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+.wx-desktop .toolkit-status-bar.err {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+}
+.wx-desktop .toolkit-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+}
+.wx-desktop .mob-tools-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.wx-desktop .mob-scratchpad-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.glass-toolkit-pill {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.2)) !important;
+  border-color: rgba(129, 140, 248, 0.4) !important;
+}
+
+

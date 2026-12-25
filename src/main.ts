@@ -62,8 +62,10 @@ import {
   ICON_NAV_STUDIO,
   SLIDESHOW_SLIDES,
   STARTER_PROMPT_PACK,
+  type AiToolkitTab,
   buildEnhancedPrompt,
   computeMobileAccountHealth,
+  formatJsonTool,
   formatMessageMetrics,
   getRecentBrowserUrls,
   loadQuickScratchpad,
@@ -72,6 +74,7 @@ import {
   renderSlideshowOverlayHtml,
   saveQuickScratchpad,
   saveRecentBrowserUrl,
+  transformTextTool,
 } from "./mobile_features";
 import {
   type BuiltinAiMessage,
@@ -761,11 +764,12 @@ type ModalMode =
     }
   | {
       kind: "ai-tools";
-      tab: "enhancer" | "scratchpad";
+      tab: AiToolkitTab;
       draft: string;
       preset: string;
       output: string;
       scratchpad: string;
+      note?: string;
     }
   | { kind: "thanks"; loading: boolean; data: SpecialThanksInfo | null; error?: string }
   | {
@@ -6247,18 +6251,7 @@ function renderDesktopTopCapsuleBar(state: ManagerSnapshot): string {
           <button class="glass-seg-btn icon-pill ${themeMode === "dark" ? "active" : ""}" data-appearance-theme="dark" title="${tHtml("Dark")}" type="button">${ICON_THEME_DARK}</button>
           <button class="glass-seg-btn icon-pill ${themeMode === "system" ? "active" : ""}" data-appearance-theme="system" title="${tHtml("System default")}" type="button">${ICON_THEME_SYSTEM}</button>
         </div>
-        ${(() => {
-          const acct = state.cloudAccount;
-          const loggedIn = Boolean(acct?.loggedIn);
-          const acctName = acct?.username?.trim() || "";
-          const initial = acctName ? acctName[0].toUpperCase() : "U";
-          const isPro = isEffectiveAccountPro(state);
-          const showProUi = shouldShowProAccountUi(state);
-          if (!loggedIn) {
-            return `<button id="open-account-btn" class="glass-account-pill" title="${tHtml("Sign in or register a AgentHub account")}" type="button"><span class="glass-account-icon">${ICON_ME}</span><span>${tHtml("Sign In")}</span></button>`;
-          }
-          return `<button id="open-account-btn" class="glass-account-pill is-logged-in" title="${tHtml("Manage AgentHub account: {0}", acctName)}" type="button"><span class="glass-account-avatar">${escapeHtml(initial)}</span><span class="glass-account-name">${escapeHtml(acctName)}</span>${showProUi && isPro ? `<span class="account-pro-badge">PRO</span>` : ""}</button>`;
-        })()}
+        <button id="open-ai-tools-topbar-btn" class="glass-account-pill glass-toolkit-pill" title="${tHtml("Open AI Power Toolkit (Prompts · Tokens · JSON · Text · Scratchpad)")}" type="button"><span class="glass-account-icon">${ICON_CMD_SPARK}</span><span>${tHtml("Toolkit")}</span></button>
         <button id="sync-btn" class="glass-icon-pill ${syncInd?.dotClass === "online" ? "active" : ""}" title="${escapeHtml(syncInd ? syncInd.tooltip : t("Encrypted sync"))}" type="button">${ICON_SYNC}</button>
         ${updateState.result?.hasUpdate ? `<button id="check-update-btn" class="lg-topbar-chip active" title="${tHtml("Update Available")}" type="button">${tHtml("Update")}</button>` : ""}
         ${winControls}
@@ -9879,7 +9872,8 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       modal.preset,
       modal.output,
       modal.scratchpad,
-      modalOverlayClass()
+      modalOverlayClass(),
+      modal.note
     );
   }
   if (modal.kind === "thanks") {
@@ -10238,9 +10232,9 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       if (!loggedIn) {
         bodyHtml = `
           <div class="welfare-wins-empty">
-            <div class="welfare-wins-empty-title">${tHtml("Sign in to view your prizes and claim history")}</div>
-            <div class="modal-hint" style="margin:4px 0 12px">${tHtml("All won Pro days, residential IPs, accounts, and redeem codes are linked to your AgentHub account")}</div>
-            <button id="welfare-open-account-btn" class="btn primary mini-test-btn" type="button">${tHtml("Go to Sign In")}</button>
+            <div class="welfare-wins-empty-title">${tHtml("No account login required")}</div>
+            <div class="modal-hint" style="margin:4px 0 12px">${tHtml("AgentHub runs locally without login or registration. Use Sync & Backup to keep your data across devices.")}</div>
+            <button id="welfare-open-account-btn" class="btn primary mini-test-btn" type="button">${tHtml("Open Sync & Backup")}</button>
           </div>
         `;
       } else if (myWins.length === 0) {
@@ -10297,8 +10291,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
           if (!loggedIn) {
             actionHtml = `
               <div class="welfare-cta-row">
-                <span class="modal-hint" style="margin:0">${tHtml("Sign in to your AgentHub account to enter for free")}</span>
-                <button id="welfare-open-account-btn" class="btn primary mini-test-btn" type="button">${tHtml("Sign In to Enter")}</button>
+                <span class="modal-hint" style="margin:0">${tHtml("AgentHub works locally with no account login or registration required.")}</span>
               </div>
             `;
           } else if (lt?.joined) {
@@ -10816,30 +10809,13 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
                 return `
           <div class="sync-section">
             ${providerTabsHtml}
-            <div class="modal-hint">${tHtml("Connect to your own Docker or Cloudflare sync server for WebSocket realtime sync of groups, direct chats, notes, accounts, and encrypted media.")}</div>
-            <input id="sync-webdav-url" class="modal-input" maxlength="512" placeholder="${tHtml("Server URL (e.g. https://hub.example.com or http://127.0.0.1:8787)")}" value="${escapeHtml(modal.webdavUrlDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
-            <div class="self-hosted-auth-card">
-              <div class="self-hosted-mode-tabs">
-                <button class="cloud-provider-tab ${modal.selfHostedAuthMode === "login" ? "active" : ""}" data-sh-auth-mode="login" type="button" ${busyAny ? "disabled" : ""}>${tHtml("Sign In")}</button>
-                <button class="cloud-provider-tab ${modal.selfHostedAuthMode === "register" ? "active" : ""}" data-sh-auth-mode="register" type="button" ${busyAny ? "disabled" : ""}>${tHtml("Register")}</button>
-              </div>
-              <div class="sync-inline-row">
-                <input id="sync-webdav-user" class="modal-input" maxlength="64" placeholder="${tHtml("Username (3–64 chars)")}" value="${escapeHtml(modal.webdavUserDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />
-                <input id="sync-sh-pass" class="modal-input" type="password" maxlength="256" placeholder="${tHtml("Account password (min 6 chars)")}" value="${escapeHtml(modal.selfHostedPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
-              </div>
-              ${
-                modal.selfHostedAuthMode === "register"
-                  ? `<input id="sync-sh-invite" class="modal-input" maxlength="128" placeholder="${tHtml("Invite code (optional unless INVITE_CODE is set)")}" value="${escapeHtml(modal.selfHostedInviteDraft)}" autocomplete="off" spellcheck="false" ${busyAny ? "disabled" : ""} />`
-                  : ""
-              }
-              <input id="sync-sh-e2ee-pass" class="modal-input" type="password" maxlength="128" placeholder="${tHtml("E2EE passphrase (min 4 chars, kept local)")}" value="${escapeHtml(modal.webdavSyncPassDraft)}" autocomplete="off" ${busyAny ? "disabled" : ""} />
-              <div class="sync-ops-row">
-                <button id="sync-sh-submit-btn" class="btn primary" type="button" ${busyAny ? "disabled" : ""}>${modal.selfHostedAuthBusy ? t("Connecting...") : modal.selfHostedAuthMode === "register" ? t("Register & Connect") : t("Sign In & Connect")}</button>
-              </div>
+            <div class="modal-hint">${tHtml("AgentHub requires no login or registration. Use WebDAV or LAN QR Sync below to back up and sync encrypted snapshots across Android, Linux, Windows, and macOS.")}</div>
+            <div class="sync-ops-row">
+              <button class="btn primary" data-cloud-mode="webdav" type="button" ${busyAny ? "disabled" : ""}>${tHtml("Configure WebDAV Sync")}</button>
             </div>
             ${modal.webdavHint ? `<div class="modal-hint">${escapeHtml(tBackend(modal.webdavHint))}</div>` : ""}
           </div>
-          ${qrDetailsHtml(tHtml("Have another device? Scan or paste config URI"), false)}
+          ${qrDetailsHtml(tHtml("Link another device via QR / Config URI"), true)}
         `;
               }
               return `
@@ -14227,11 +14203,15 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
     const quickCmds: Array<{ label: string; tag: string; action: string }> = [
       { label: "AgentHub Built-In AI Assistant", tag: "AI", action: "open-builtin-ai" },
       { label: "Open Built-In Privacy Browser", tag: "Browser", action: "open-browser" },
-      { label: "AI Prompt Enhancer & Scratchpad", tag: "Toolkit", action: "open-ai-tools" },
+      { label: "AI Power Toolkit — Prompt Enhancer", tag: "Toolkit", action: "open-ai-tools" },
+      { label: "AI Token & Cost Estimator", tag: "Toolkit", action: "open-toolkit-tokens" },
+      { label: "JSON Formatter & Validator", tag: "Toolkit", action: "open-toolkit-json" },
+      { label: "Text Transformer (Case / Slug / Dedupe)", tag: "Toolkit", action: "open-toolkit-text" },
+      { label: "Export Local Workspace Backup (JSON)", tag: "Backup", action: "export-local-backup" },
+      { label: "Encrypted Sync (LAN QR / WebDAV)", tag: "Sync", action: "open-sync" },
       { label: "Replay Feature Slideshow", tag: "Guide", action: "open-slideshow" },
       { label: "Developer Profile (Md Sojib Hossain)", tag: "About", action: "open-developer" },
       { label: "Check for App Updates (GitHub)", tag: "Update", action: "check-update" },
-      { label: state.cloudAccount?.loggedIn ? "Manage Cloud Account & Devices" : "Sign In / Cloud Sync", tag: "Account", action: "open-account" },
       { label: "Quota & Health Dashboard", tag: "Analytics", action: "open-dashboard" },
       { label: "One-Click Broadcast", tag: "Studio", action: "open-broadcast" },
       { label: "Prompt Slash Library", tag: "Studio", action: "open-prompts" },
@@ -14284,79 +14264,24 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
     const aModal = modal;
     const acct = state.cloudAccount;
     const loggedIn = Boolean(acct?.loggedIn);
-    const hasOfficial = Boolean(state.officialServerUrl?.trim());
     const anyBusy = aModal.busy || aModal.proBusy || aModal.devicesBusy || Boolean(aModal.revokingDeviceId);
 
     if (!loggedIn) {
-      const isReg = aModal.authTab === "register";
       return `
         <div class="${modalOverlayClass()}" role="dialog" aria-modal="true">
           <div class="modal-card account-modal-card">
             <div class="account-modal-head">
               ${renderAppLogoSvg("account-modal-logo")}
               <div class="account-modal-head-meta">
-                <div class="modal-title">${tHtml(isReg ? "Create AgentHub Account" : "Sign In to AgentHub")}</div>
-                <div class="modal-desc">${tHtml(shouldShowProAccountUi(state) ? "Universal account for cross-device cloud sync, remote control, and Pro benefits" : "Universal account for cross-device cloud sync, remote control, and device management")}</div>
+                <div class="modal-title">${tHtml("Local-First Workspace")}</div>
+                <div class="modal-desc">${tHtml("No login or registration required. Everything stays private on your device.")}</div>
               </div>
             </div>
-            <div class="account-auth-tabs" role="tablist">
-              <button class="account-auth-tab ${aModal.authTab === "login" ? "active" : ""}" data-account-auth-tab="login" type="button" ${anyBusy ? "disabled" : ""}>${tHtml("Account Sign-In")}</button>
-              <button class="account-auth-tab ${aModal.authTab === "register" ? "active" : ""}" data-account-auth-tab="register" type="button" ${anyBusy ? "disabled" : ""}>${tHtml("Register")}</button>
-            </div>
-            <div class="account-form-grid">
-              <label class="modal-field">
-                <span>${tHtml("Username")}</span>
-                <input id="account-username-input" class="modal-input" maxlength="64" autocomplete="username" autocapitalize="none" placeholder="${tHtml("3–64 characters: letters, digits, or . _ - @")}" value="${escapeHtml(aModal.username)}" ${anyBusy ? "disabled" : ""} />
-              </label>
-              <label class="modal-field">
-                <span>${tHtml("Password")}</span>
-                <input id="account-password-input" class="modal-input" type="password" maxlength="256" autocomplete="${isReg ? "new-password" : "current-password"}" placeholder="${tHtml("At least 6 characters")}" value="${escapeHtml(aModal.password)}" ${anyBusy ? "disabled" : ""} />
-              </label>
-              ${
-                isReg
-                  ? `
-                <label class="modal-field">
-                  <span>${tHtml("Confirm Password")}</span>
-                  <input id="account-password-confirm-input" class="modal-input" type="password" maxlength="256" autocomplete="new-password" placeholder="${tHtml("Re-enter password")}" value="${escapeHtml(aModal.confirmPassword)}" ${anyBusy ? "disabled" : ""} />
-                </label>
-                <label class="modal-field">
-                  <span>${tHtml("Invite Code (optional)")}</span>
-                  <input id="account-invite-input" class="modal-input" maxlength="64" autocomplete="off" autocapitalize="none" placeholder="${tHtml("Required only if invite-only registration is enabled")}" value="${escapeHtml(aModal.inviteCode)}" ${anyBusy ? "disabled" : ""} />
-                </label>
-              `
-                  : ""
-              }
-              ${
-                hasOfficial
-                  ? `
-                <div class="account-advanced-toggle-row">
-                  <button id="account-toggle-server-btn" class="mini-btn" type="button" ${anyBusy ? "disabled" : ""}>
-                    ${aModal.showAdvancedServer ? tHtml("▾ Hide custom server") : tHtml("▸ Advanced: Connect self-hosted server")}
-                  </button>
-                </div>
-              `
-                  : ""
-              }
-              ${
-                !hasOfficial || aModal.showAdvancedServer
-                  ? `
-                <label class="modal-field">
-                  <span>${tHtml("Server URL")}</span>
-                  <input id="account-server-url-input" class="modal-input" maxlength="260" autocomplete="url" autocapitalize="none" placeholder="${tHtml("https://sync.example.com or http://127.0.0.1:8787")}" value="${escapeHtml(aModal.serverUrl)}" ${anyBusy ? "disabled" : ""} />
-                </label>
-              `
-                  : ""
-              }
-            </div>
-            ${aModal.hint ? `<div class="update-hint-box">${escapeHtml(tBackend(aModal.hint))}</div>` : ""}
-            ${aModal.error ? `<div id="modal-error-box" class="update-error-box" role="alert">${escapeHtml(tBackend(aModal.error))}</div>` : ""}
+            <div class="update-hint-box">${tHtml("Use LAN QR pairing, WebDAV, or a 1-tap JSON backup to move your accounts, prompts, and notes across Android, Linux, Windows, and macOS.")}</div>
             <div class="modal-footer">
-              <button id="modal-cancel-btn" class="btn" type="button" ${anyBusy ? "disabled" : ""}>${tHtml("Cancel")}</button>
-              <button id="account-auth-submit-btn" class="btn primary" type="button" ${anyBusy ? "disabled" : ""}>${
-                aModal.busy
-                  ? tHtml(isReg ? "Creating account..." : "Signing in...")
-                  : tHtml(isReg ? "Create Account & Sign In" : "Sign In")
-              }</button>
+              <button id="modal-cancel-btn" class="btn" type="button">${tHtml("Close")}</button>
+              <button id="hero-export-backup-btn" class="btn" type="button">${tHtml("Export Backup")}</button>
+              <button id="hero-open-sync-btn" class="btn primary" type="button">${tHtml("Encrypted Sync")}</button>
             </div>
           </div>
         </div>
@@ -15704,51 +15629,28 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
     </div>
     <div class="mobile-im-scroll">
       <div class="me-scroll-content">
-        ${(() => {
-          const acct = state.cloudAccount;
-          const loggedIn = Boolean(acct?.loggedIn);
-          const acctName = acct?.username?.trim() || "";
-          const syncModeLabel = loggedIn ? (acct?.isOfficial ? "Official" : "Self-Hosted") : "Off";
-          if (!loggedIn) {
-            return `
-              <button id="open-account-btn" class="mob-settings-hero" type="button">
-                <div class="mob-settings-hero-top">
-                  ${renderAppLogoSvg("mob-settings-hero-logo")}
-                  <div>
-                    <div style="font-size:18px;font-weight:800;letter-spacing:-0.3px">Sign In / Cloud Sync</div>
-                    <div style="font-size:12.5px;opacity:0.78;margin-top:2px">Back up &amp; sync across all your devices</div>
-                  </div>
-                </div>
-                <div class="mob-hero-stats-3">
-                  <div class="mob-hero-stat-box"><b>${state.accounts.length}</b><span>Accounts</span></div>
-                  <div class="mob-hero-stat-box"><b>${state.groupChats.length}</b><span>Groups</span></div>
-                  <div class="mob-hero-stat-box"><b>${syncModeLabel}</b><span>Cloud sync</span></div>
-                </div>
-                <div class="mob-settings-hero-cta">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                  <span>Sign In</span>
-                </div>
-              </button>
-            `;
-          }
-          return `
-            <button id="open-account-btn" class="mob-settings-hero" type="button">
-              <div class="mob-settings-hero-top">
-                ${renderAppLogoSvg("mob-settings-hero-logo")}
-                <div style="flex:1;min-width:0">
-                  <div style="font-size:18px;font-weight:800;letter-spacing:-0.3px">${escapeHtml(acctName)}</div>
-                  <div style="font-size:12.5px;opacity:0.78;margin-top:2px">${escapeHtml(acct?.isOfficial ? "Cloud Sync Active" : "Self-Hosted Sync Active")}</div>
-                </div>
-                <span style="font-size:18px;opacity:0.8">›</span>
-              </div>
-              <div class="mob-hero-stats-3">
-                <div class="mob-hero-stat-box"><b>${state.accounts.length}</b><span>Accounts</span></div>
-                <div class="mob-hero-stat-box"><b>${state.groupChats.length}</b><span>Groups</span></div>
-                <div class="mob-hero-stat-box"><b>${syncModeLabel}</b><span>Cloud sync</span></div>
-              </div>
+        <div class="mob-settings-hero">
+          <div class="mob-settings-hero-top">
+            ${renderAppLogoSvg("mob-settings-hero-logo")}
+            <div style="flex:1;min-width:0">
+              <div style="font-size:18px;font-weight:800;letter-spacing:-0.3px">AgentHub Workspace</div>
+              <div style="font-size:12.5px;opacity:0.84;margin-top:2px">100% local &amp; private · No login required</div>
+            </div>
+          </div>
+          <div class="mob-hero-stats-3">
+            <div class="mob-hero-stat-box"><b>${state.accounts.length}</b><span>Accounts</span></div>
+            <div class="mob-hero-stat-box"><b>${state.groupChats.length}</b><span>Groups</span></div>
+            <div class="mob-hero-stat-box"><b>${(state.promptTemplates?.length ?? 0) + (state.notes?.length ?? 0)}</b><span>Prompts &amp; Notes</span></div>
+          </div>
+          <div class="mob-hero-actions-2">
+            <button id="hero-open-toolkit-btn" class="mob-hero-action-btn primary" type="button">
+              <span>⚡ AI Toolkit</span>
             </button>
-          `;
-        })()}
+            <button id="hero-export-backup-btn" class="mob-hero-action-btn" type="button">
+              <span>↓ Export Backup</span>
+            </button>
+          </div>
+        </div>
 
         <div class="me-section-title">Display &amp; Performance</div>
         <div class="mob-quick-prefs-card">
@@ -15785,7 +15687,7 @@ function renderMobileMeTab(state: ManagerSnapshot): string {
             <span class="mob-ic-sq sky">${ICON_SYNC}</span>
             <span class="me-cell-main">
               <span class="me-cell-label">Encrypted Multi-Device Sync</span>
-              <span class="me-cell-sub">${syncInd ? escapeHtml(syncInd.subtitle) : "LAN QR · WebDAV · Self-Hosted Realtime"}</span>
+              <span class="me-cell-sub">${syncInd ? escapeHtml(syncInd.subtitle) : "LAN QR · WebDAV · Local Backup"}</span>
             </span>
             ${syncInd ? `<span class="self-hosted-badge ${syncInd.badgeClass}">${escapeHtml(syncInd.badgeText)}</span>` : ""}
             <span class="me-cell-arrow">›</span>
@@ -20064,67 +19966,37 @@ function bindGroupMessageRegionEvents(
 }
 
 function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
-  const openAccountModal = async () => {
-    if (modal.kind !== "none") return;
-    const acct = snapshot?.cloudAccount;
-    const loggedIn = Boolean(acct?.loggedIn);
-    const defaultUrl =
-      acct?.serverUrl?.trim() ||
-      snapshot?.officialServerUrl?.trim() ||
-      (snapshot?.settings.webdav?.provider === "self_hosted"
-        ? snapshot.settings.webdav.url?.trim() || ""
-        : "");
-    const nextModal: Extract<ModalMode, { kind: "account" }> = {
-      kind: "account",
-      authTab: "login",
-      username: acct?.username || "",
-      password: "",
-      confirmPassword: "",
-      inviteCode: "",
-      serverUrl: defaultUrl,
-      showAdvancedServer: !snapshot?.officialServerUrl?.trim() && Boolean(defaultUrl),
-      proCode: "",
-      busy: false,
-      proBusy: false,
-      devicesBusy: loggedIn,
-      revokingDeviceId: null,
-      devices: null,
-      maxDevices: acct?.maxDevices || 0,
-    };
-    await setModal(nextModal);
-    if (loggedIn) {
-      const opSeq = accountAuthOpSeq;
-      await syncProLicenseStatus(true);
-      if (opSeq !== accountAuthOpSeq) return;
-      try {
-        const res = await invoke<CloudAccountDevicesResponse>("account_list_devices");
-        const freshSnap = await invoke<ManagerSnapshot>("get_manager_state");
-        if (opSeq !== accountAuthOpSeq || !freshSnap.cloudAccount?.loggedIn) return;
-        snapshot = freshSnap;
-        if ((modal as ModalMode) === nextModal) {
-          nextModal.devices = res.devices;
-          nextModal.maxDevices = res.maxDevices;
-          nextModal.devicesBusy = false;
-          render();
-        }
-      } catch (err) {
-        if (opSeq !== accountAuthOpSeq) return;
-        if ((modal as ModalMode) === nextModal) {
-          nextModal.devicesBusy = false;
-          nextModal.error = String(err);
-          render();
-        }
-      }
-    } else {
-      const opSeq = accountAuthOpSeq;
-      const prevProSig = JSON.stringify(proLicenseStatus ?? null);
-      void syncProLicenseStatus(false).then((nextPro) => {
-        if (opSeq !== accountAuthOpSeq || (modal as ModalMode) !== nextModal) return;
-        if (JSON.stringify(nextPro ?? null) !== prevProSig) {
-          render();
-        }
-      });
+  const exportLocalWorkspaceBackup = (snap: ManagerSnapshot) => {
+    try {
+      const payload = {
+        app: "AgentHub",
+        exportedAt: new Date().toISOString(),
+        platform: snap.platform,
+        providers: snap.providers.map((p) => ({ id: p.id, name: p.name, enabled: p.enabled })),
+        customProviders: snap.customProviders ?? [],
+        promptTemplates: snap.promptTemplates ?? [],
+        notes: snap.notes ?? [],
+        scratchpad: loadQuickScratchpad(),
+        accountsCount: snap.accounts.length,
+        groupsCount: snap.groupChats.length,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `agenthub-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showInlineNotice("Local workspace backup exported");
+    } catch (err) {
+      showInlineNotice(`Backup failed: ${String(err)}`);
     }
+  };
+
+  const openAccountModal = async () => {
+    await openSyncModal();
   };
 
   const openSyncModal = async () => {
@@ -27039,30 +26911,64 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     openSlideshow(0);
   });
 
-  document.querySelector("#open-ai-tools-btn")?.addEventListener("click", async () => {
-    if (modal.kind !== "none") return;
+  const openAiToolkitModal = async (initialTab: AiToolkitTab = "enhancer") => {
     await setModal({
       kind: "ai-tools",
-      tab: "enhancer",
+      tab: initialTab,
       draft: "",
       preset: "deep",
       output: "",
       scratchpad: loadQuickScratchpad(),
+      note: "",
     });
+  };
+
+  document.querySelector("#open-ai-tools-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "none") return;
+    void openAiToolkitModal("enhancer");
+  });
+  document.querySelector("#open-ai-tools-topbar-btn")?.addEventListener("click", () => {
+    void openAiToolkitModal("enhancer");
+  });
+  document.querySelector("#hero-open-toolkit-btn")?.addEventListener("click", () => {
+    void openAiToolkitModal("enhancer");
+  });
+  document.querySelector("#hero-export-backup-btn")?.addEventListener("click", () => {
+    exportLocalWorkspaceBackup(state);
+  });
+  document.querySelector("#hero-open-sync-btn")?.addEventListener("click", () => {
+    void openSyncModal();
   });
 
   document.querySelectorAll<HTMLElement>("[data-tools-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (modal.kind !== "ai-tools") return;
-      const nextTab = btn.dataset.toolsTab === "scratchpad" ? "scratchpad" : "enhancer";
+      const raw = btn.dataset.toolsTab;
+      const nextTab: AiToolkitTab =
+        raw === "tokens" || raw === "json" || raw === "text" || raw === "scratchpad"
+          ? raw
+          : "enhancer";
       modal.tab = nextTab;
+      modal.output = "";
+      modal.note = "";
       rerenderPreservingScroll();
     });
   });
 
   document.querySelector<HTMLTextAreaElement>("#mob-enhancer-input")?.addEventListener("input", (ev) => {
     if (modal.kind !== "ai-tools") return;
-    modal.draft = (ev.currentTarget as HTMLTextAreaElement).value;
+    const el = ev.currentTarget as HTMLTextAreaElement;
+    modal.draft = el.value;
+    if (modal.tab === "tokens") {
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      rerenderPreservingScroll();
+      const ref = document.querySelector<HTMLTextAreaElement>("#mob-enhancer-input");
+      if (ref) {
+        ref.focus();
+        try { ref.setSelectionRange(start, end); } catch {}
+      }
+    }
   });
 
   document.querySelectorAll<HTMLElement>("[data-enhancer-mode]").forEach((btn) => {
@@ -27085,10 +26991,46 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     rerenderPreservingScroll();
   });
 
+  document.querySelector("#toolkit-json-pretty-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "ai-tools") return;
+    const res = formatJsonTool(modal.draft, "pretty");
+    modal.output = res.output;
+    modal.note = res.message;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#toolkit-json-minify-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "ai-tools") return;
+    const res = formatJsonTool(modal.draft, "minify");
+    modal.output = res.output;
+    modal.note = res.message;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#toolkit-json-clear-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "ai-tools") return;
+    modal.draft = "";
+    modal.output = "";
+    modal.note = "";
+    rerenderPreservingScroll();
+  });
+
+  document.querySelectorAll<HTMLElement>("[data-text-transform]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (modal.kind !== "ai-tools") return;
+      if (!modal.draft.trim()) {
+        showInlineNotice("Enter text first");
+        return;
+      }
+      modal.output = transformTextTool(modal.draft, btn.dataset.textTransform || "");
+      rerenderPreservingScroll();
+    });
+  });
+
   document.querySelector("#mob-enhancer-copy-btn")?.addEventListener("click", async (ev) => {
     if (modal.kind !== "ai-tools" || !modal.output.trim()) return;
     await copyTextWithFlash(modal.output, ev.currentTarget as HTMLButtonElement);
-    showInlineNotice("Enhanced prompt copied");
+    showInlineNotice("Copied to clipboard");
   });
 
   document.querySelector<HTMLTextAreaElement>("#mob-scratchpad-input")?.addEventListener("input", (ev) => {
@@ -27096,6 +27038,20 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     const val = (ev.currentTarget as HTMLTextAreaElement).value;
     modal.scratchpad = val;
     saveQuickScratchpad(val);
+  });
+
+  document.querySelector("#mob-scratchpad-download-btn")?.addEventListener("click", () => {
+    if (modal.kind !== "ai-tools" || !modal.scratchpad) return;
+    const blob = new Blob([modal.scratchpad], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `agenthub-notes-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showInlineNotice("Scratchpad saved as .txt");
   });
 
   document.querySelector("#mob-scratchpad-clear-btn")?.addEventListener("click", () => {
@@ -31708,6 +31664,22 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         if (!updateState.checking && !updateState.installing) {
           await runCheckForUpdates(true);
         }
+      } else if (act === "open-ai-tools") {
+        await openAiToolkitModal("enhancer");
+      } else if (act === "open-toolkit-tokens") {
+        await openAiToolkitModal("tokens");
+      } else if (act === "open-toolkit-json") {
+        await openAiToolkitModal("json");
+      } else if (act === "open-toolkit-text") {
+        await openAiToolkitModal("text");
+      } else if (act === "export-local-backup") {
+        exportLocalWorkspaceBackup(state);
+      } else if (act === "open-sync") {
+        await openSyncModal();
+      } else if (act === "open-developer") {
+        await setModal({ kind: "developer" });
+      } else if (act === "open-slideshow") {
+        openSlideshow(0);
       } else if (act === "open-github") {
         await invoke("open_external_url", { url: PROJECT_GITHUB_URL }).catch(() => {});
       } else if (act && snapshot && !isMobilePlatform(snapshot.platform)) {
